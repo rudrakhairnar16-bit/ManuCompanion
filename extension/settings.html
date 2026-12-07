@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manu Settings</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 30px;
+      line-height: 1.6;
+    }
+
+    .header {
+      margin-bottom: 30px;
+    }
+
+    .logo {
+      font-size: 36px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .tagline {
+      font-size: 14px;
+      color: #94a3b8;
+      font-style: italic;
+      margin-top: 4px;
+    }
+
+    .card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+
+    .card h3 {
+      color: #818cf8;
+      margin-bottom: 16px;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #cbd5e1;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 8px;
+      color: #f8fafc;
+      font-size: 14px;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #4f46e5;
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+    }
+
+    .form-group small {
+      color: #94a3b8;
+      font-size: 12px;
+      margin-top: 4px;
+      display: block;
+    }
+
+    .checkbox-group {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .checkbox-group input[type="checkbox"] {
+      width: auto;
+      margin-top: 2px;
+    }
+
+    .checkbox-group label {
+      margin-bottom: 0;
+      cursor: pointer;
+    }
+
+    button.save {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      width: 100%;
+      transition: all 0.2s ease;
+    }
+
+    button.save:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    button.save:active {
+      transform: translateY(0);
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 10px 20px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    button.secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+
+    .alert.success {
+      background: rgba(74, 222, 128, 0.1);
+      border: 1px solid rgba(74, 222, 128, 0.3);
+      color: #4ade80;
+    }
+
+    .alert.error {
+      background: rgba(248, 113, 113, 0.1);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      color: #f87171;
+    }
+
+    .alert.hidden {
+      display: none;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 30px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      padding-top: 20px;
+    }
+
+    .warning-box {
+      background: rgba(251, 191, 36, 0.1);
+      border: 1px solid rgba(251, 191, 36, 0.3);
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 20px;
+      color: #fbbf24;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">Manu Settings</div>
+    <div class="tagline">Configure your AI companion</div>
+  </div>
+
+  <div id="alert-success" class="alert success hidden">Settings saved successfully!</div>
+  <div id="alert-error" class="alert error hidden">Failed to save settings. Please try again.</div>
+
+  <div class="card">
+    <h3>AI Backend Configuration</h3>
+    <div class="form-group">
+      <label for="backend-url">Backend URL</label>
+      <input type="url" id="backend-url" placeholder="http://127.0.0.1:8787" />
+      <small>Your local Node.js backend server URL</small>
+    </div>
+    <div class="form-group">
+      <label for="xai-model">xAI Model</label>
+      <input type="text" id="xai-model" placeholder="grok-beta" />
+      <small>Model name from xAI (e.g., grok-beta)</small>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Appearance & Behavior</h3>
+    <div class="checkbox-group">
+      <input type="checkbox" id="reduced-motion" />
+      <label for="reduced-motion">Reduced Motion (disable animations)</label>
+    </div>
+    <div class="checkbox-group">
+      <input type="checkbox" id="show-welcome" checked />
+      <label for="show-welcome">Show welcome message on first load</label>
+    </div>
+    <div class="form-group">
+      <label for="avatar-size">Avatar Size (px)</label>
+      <input type="number" id="avatar-size" min="40" max="200" value="80" />
+      <small>Size of the Manu avatar on screen</small>
+    </div>
+    <div class="form-group">
+      <label for="theme">Theme</label>
+      <select id="theme">
+        <option value="auto">Auto (follow system)</option>
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Conversation</h3>
+    <button class="secondary" id="clear-history">Clear Conversation History</button>
+    <div class="warning-box">
+      ⚠️ Conversation history is stored locally in your browser (chrome.storage.local).
+      It is not encrypted and is not sent anywhere except to your configured backend.
+    </div>
+  </div>
+
+  <button class="save" id="save-settings">Save Settings</button>
+
+  <div class="footer">
+    Manu Companion v1.0.0<br>
+    Your API key stays on your backend — never in extension files.
+  </div>
+
+  <script src="settings.js"></script>
+</body>
+</html>

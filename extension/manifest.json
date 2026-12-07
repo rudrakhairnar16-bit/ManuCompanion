@@ -1,0 +1,82 @@
+{
+  "manifest_version": 3,
+  "name": "Manu Companion",
+  "version": "1.0.0",
+  "description": "Manu - Your AI Browser Companion. Smart. Sassy. Always Here.",
+  "author": "Manu Team",
+
+  "permissions": [
+    "storage",
+    "activeTab",
+    "scripting"
+  ],
+
+  "host_permissions": [
+    "http://127.0.0.1:8787/*"
+  ],
+
+  "background": {
+    "service_worker": "background.js"
+  },
+
+  "content_scripts": [
+    {
+      "matches": [
+        "<all_urls>"
+      ],
+      "exclude_matches": [
+        "<all_urls>://chrome://*",
+        "<all_urls>://chrome-extension://*",
+        "<all_urls>://moz-extension://*",
+        "<all_urls>://edge://*",
+        "<all_urls>://opera://*",
+        "<all_urls>://brave://*",
+        "<all_urls>://about:*",
+        "<all_urls>://about:blank",
+        "<all_urls>://view-source:*",
+        "<all_urls>://devtools://*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "styles/manu.css"
+      ]
+    }
+  ],
+
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Manu Companion",
+    "default_icon": {
+      "16": "assets/icons/manu-16.png",
+      "48": "assets/icons/manu-48.png",
+      "128": "assets/icons/manu-128.png"
+    }
+  },
+
+  "options_page": "settings.html",
+
+  "icons": {
+    "16": "assets/icons/manu-16.png",
+    "48": "assets/icons/manu-48.png",
+    "128": "assets/icons/manu-128.png"
+  },
+
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "assets/manu/*",
+        "styles/*",
+        "components/*"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    }
+  ],
+
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'self';"
+  }
+}

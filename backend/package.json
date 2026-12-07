@@ -1,0 +1,16 @@
+{
+  "name": "manu-backend",
+  "version": "1.0.0",
+  "description": "Manu Companion AI Backend - xAI Grok API Proxy",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {},
+  "devDependencies": {}
+}

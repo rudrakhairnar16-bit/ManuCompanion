@@ -1,0 +1,70 @@
+name: CI Pipeline
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install backend dependencies
+        run: cd backend && npm install
+
+      - name: Run backend tests
+        run: cd backend && npm test
+
+  test-extension:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run extension tests
+        run: cd extension && node --test tests/
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install ESLint
+        run: npm install -g eslint markdownlint-cli
+
+      - name: Lint JavaScript files
+        run: npx eslint extension/ backend/ --ext .js
+
+      - name: Lint Markdown files
+        run: npx markdownlint '**/*.md' --ignore node_modules --ignore .git
+
+  security-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check for exposed secrets
+        run: |
+          if grep -r "sk-\|xai-\|API_KEY\|api_key" --include="*.js" --include="*.json" --include="*.md" --include="*.html" extension/ backend/ | grep -v ".env.example" | grep -v "node_modules"; then
+            echo "⚠️  Potential secrets found in repository files!"
+            exit 1
+          else
+            echo "✅ No exposed secrets found"
+          fi

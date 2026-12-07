@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manu Companion</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      width: 300px;
+      min-height: 400px;
+      padding: 20px;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    .logo {
+      font-size: 32px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .tagline {
+      font-size: 13px;
+      color: #94a3b8;
+      font-style: italic;
+    }
+
+    .status-card {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .status-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+      font-size: 13px;
+    }
+
+    .status-item:last-child {
+      border-bottom: none;
+    }
+
+    .status-value {
+      font-weight: 600;
+    }
+
+    .status-value.ok { color: #4ade80; }
+    .status-value.warn { color: #fbbf24; }
+    .status-value.error { color: #f87171; }
+
+    .button-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    button {
+      padding: 12px 16px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    button.primary {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+      color: white;
+    }
+
+    button.primary:hover {
+      filter: brightness(1.1);
+      transform: translateY(-1px);
+    }
+
+    button.secondary {
+      background: rgba(255, 255, 255, 0.1);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    button.secondary:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    button:active {
+      transform: translateY(0);
+    }
+
+    .divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.1);
+      margin: 20px 0;
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 11px;
+      color: #64748b;
+      margin-top: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">Manu</div>
+    <div class="tagline">Your AI Companion</div>
+  </div>
+
+  <div class="status-card">
+    <div class="status-item">
+      <span>Backend Status</span>
+      <span class="status-value" id="backend-status">Checking...</span>
+    </div>
+    <div class="status-item">
+      <span>Extension Version</span>
+      <span class="status-value">1.0.0</span>
+    </div>
+    <div class="status-item">
+      <span>Extension ID</span>
+      <span class="status-value" id="extension-id">Loading...</span>
+    </div>
+  </div>
+
+  <div class="button-group">
+    <button class="primary" id="open-settings">Open Settings</button>
+    <button class="secondary" id="open-chat">Open Chat</button>
+  </div>
+
+  <div class="divider"></div>
+
+  <div class="footer">
+    Manu Companion v1.0.0<br>
+    Built with ❤️ using ECC framework
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
