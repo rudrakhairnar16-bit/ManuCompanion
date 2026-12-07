@@ -9,7 +9,7 @@ const EXTENSION_ID = chrome.runtime.id;
 const DEFAULT_SETTINGS = {
   backendUrl: 'http://127.0.0.1:8787',
   xaiModel: 'grok-beta',
-  avatarPosition: { x: window.innerWidth - 120, y: window.innerHeight - 120 },
+  avatarPosition: { x: null, y: null },
   avatarSize: 80,
   volume: 0.7,
   reducedMotion: false,
@@ -83,7 +83,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     case 'SAVE_AVATAR_POSITION':
       chrome.storage.local.get(['settings'], (result) => {
-        const current = result.settings || DEFAULT_SETTING;
+        const current = result.settings || DEFAULT_SETTINGS;
         current.avatarPosition = data;
         chrome.storage.local.set({ settings: current }, () => {
           sendResponse({ success: true });
