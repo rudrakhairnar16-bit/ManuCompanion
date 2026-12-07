@@ -25,16 +25,15 @@
         "<all_urls>"
       ],
       "exclude_matches": [
-        "<all_urls>://chrome://*",
-        "<all_urls>://chrome-extension://*",
-        "<all_urls>://moz-extension://*",
-        "<all_urls>://edge://*",
-        "<all_urls>://opera://*",
-        "<all_urls>://brave://*",
-        "<all_urls>://about:*",
-        "<all_urls>://about:blank",
-        "<all_urls>://view-source:*",
-        "<all_urls>://devtools://*"
+        "chrome://*",
+        "chrome-extension://*",
+        "moz-extension://*",
+        "edge://*",
+        "opera://*",
+        "brave://*",
+        "about:*",
+        "view-source:*",
+        "devtools://*"
       ],
       "js": [
         "content.js"
