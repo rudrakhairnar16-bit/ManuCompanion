@@ -121,6 +121,30 @@ function createManu(settings = {}) {
   shadow.appendChild(welcomeBubble);
   shadow.appendChild(chatPanel);
 
+  // Close chat button
+  const closeBtn = shadow.getElementById('manu-chat-close');
+  closeBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    toggleChat();
+  });
+
+  // Avatar click toggles chat
+  avatar.addEventListener('click', () => {
+    if (!isChatOpen) toggleChat();
+  });
+
+  // Send message
+  const sendBtn = shadow.getElementById('manu-send-btn');
+  const messageInput = shadow.getElementById('manu-message-input');
+
+  sendBtn.addEventListener('click', () => sendMessage());
+  messageInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
   // Position avatar
   const positionAvatar = () => {
     const { x, y } = mergedSettings.avatarPosition;
@@ -328,29 +352,6 @@ function createManu(settings = {}) {
       chatPanel.classList.add('manu-hidden');
       setEmotion('idle');
     }
-  }
-
-  // Close chat button
-  const closeBtn = shadow.getElementById('manu-chat-close');
-  if (closeBtn) {
-    closeBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      toggleChat();
-    });
-  }
-
-  // Send message
-  const sendBtn = shadow.getElementById('manu-send-btn');
-  const messageInput = shadow.getElementById('manu-message-input');
-
-  if (sendBtn && messageInput) {
-    sendBtn.addEventListener('click', () => sendMessage());
-    messageInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
-    });
   }
 
   // Load conversation history
