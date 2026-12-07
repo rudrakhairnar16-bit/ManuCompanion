@@ -828,89 +828,136 @@ function getManuSVG() {
   return `
     <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
       <defs>
+        <!-- Flame hair gradient: deep purple -> violet -> cyan -->
         <linearGradient id="manu-hair-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" style="stop-color:#a855f7;stop-opacity:1" />
-          <stop offset="100%" style="stop-color:#06b6d4;stop-opacity:1" />
+          <stop offset="0%" stop-color="#7e22ce" />
+          <stop offset="40%" stop-color="#a855f7" />
+          <stop offset="70%" stop-color="#6366f1" />
+          <stop offset="100%" stop-color="#06b6d4" />
         </linearGradient>
-        <linearGradient id="manu-body-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
-          <stop offset="0%" style="stop-color:#f8fafc;stop-opacity:1" />
-          <stop offset="100%" style="stop-color:#e2e8f0;stop-opacity:1" />
-        </linearGradient>
-        <radialGradient id="manu-eye-gradient" cx="30%" cy="30%" r="70%">
-          <stop offset="0%" style="stop-color:#ffffff;stop-opacity:1" />
-          <stop offset="100%" style="stop-color:#e2e8f0;stop-opacity:1" />
+        <!-- Face glow gradient -->
+        <radialGradient id="manu-face-glow" cx="50%" cy="40%" r="60%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.9" />
+          <stop offset="100%" stop-color="#f8fafc" stop-opacity="0" />
         </radialGradient>
+        <!-- Body gradient: dark slate -->
+        <linearGradient id="manu-body-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#1e293b" />
+          <stop offset="100%" stop-color="#0f172a" />
+        </linearGradient>
+        <!-- Eye gradient: bright blue iris -->
+        <radialGradient id="manu-eye-gradient" cx="35%" cy="35%" r="65%">
+          <stop offset="0%" stop-color="#bfdbfe" />
+          <stop offset="40%" stop-color="#3b82f6" />
+          <stop offset="100%" stop-color="#1d4ed8" />
+        </radialGradient>
+        <!-- Glow filter for chest light -->
+        <filter id="manu-glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="4" result="blur" />
+          <feComposite in="SourceGraphic" in2="blur" operator="over" />
+        </filter>
+        <!-- Soft shadow filter -->
+        <filter id="manu-shadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2" result="blur" />
+          <feOffset dx="0" dy="2" result="offsetblur" />
+          <feComponentTransfer>
+            <feFuncA type="linear" slope="0.3" />
+          </feComponentTransfer>
+          <feMerge>
+            <feMergeNode />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
       </defs>
 
-      <!-- Head -->
+      <!-- Head Group -->
       <g id="manu-head">
-        <!-- Hair -->
-        <path d="M 90 20 Q 100 10 110 20 Q 120 25 125 35 Q 128 45 120 55 Q 115 50 110 45 Q 105 40 100 35 Q 95 40 90 45 Q 85 50 80 55 Q 72 45 68 35 Q 65 25 75 20 Q 85 10 90 20 Z"
+        <!-- Flame-shaped hair (big, stylized like reference) -->
+        <path d="M 92 14 Q 104 0 116 14 Q 130 22 136 36 Q 142 52 138 66 Q 132 60 125 54 Q 118 48 110 44 Q 104 40 100 38 Q 96 40 88 44 Q 80 48 74 54 Q 68 60 62 66 Q 58 52 64 36 Q 74 22 88 14 Q 98 4 92 14 Z"
               fill="url(#manu-hair-gradient)" />
+        <!-- Hair shine highlight -->
+        <path d="M 100 20 Q 110 12 120 22 Q 124 28 122 36 Q 118 32 112 28 Q 106 24 100 22 Q 94 24 88 28 Q 82 32 78 36 Q 76 28 80 22 Q 88 14 94 20 Q 100 18 100 20 Z"
+              fill="#ffffff" opacity="0.15" />
 
-        <!-- Face -->
-        <ellipse cx="100" cy="90" rx="45" ry="50" fill="#f1f5f9" stroke="#94a3b8" stroke-width="2" />
+        <!-- Face outline -->
+        <ellipse cx="100" cy="94" rx="47" ry="54" fill="#f8fafc" stroke="#334155" stroke-width="2.5" />
+        <!-- Face inner glow -->
+        <ellipse cx="100" cy="88" rx="36" ry="40" fill="url(#manu-face-glow)" />
 
-        <!-- Ears with headphones -->
-        <circle cx="60" cy="85" r="18" fill="#334155" stroke="#1e293b" stroke-width="2" />
-        <circle cx="60" cy="85" r="14" fill="#475569" />
-        <circle cx="140" cy="85" r="18" fill="#334155" stroke="#1e293b" stroke-width="2" />
-        <circle cx="140" cy="85" r="14" fill="#475569" />
+        <!-- Headphones: headband -->
+        <path d="M 44 74 Q 100 54 156 74" fill="none" stroke="#1e293b" stroke-width="12" stroke-linecap="round" />
+        <path d="M 44 74 Q 100 54 156 74" fill="none" stroke="#334155" stroke-width="4" stroke-linecap="round" />
 
-        <!-- Headband -->
-        <path d="M 50 80 Q 100 60 150 80" fill="none" stroke="#334155" stroke-width="8" stroke-linecap="round" />
+        <!-- Headphones: ear cups -->
+        <g filter="url(#manu-shadow)">
+          <circle cx="54" cy="86" r="22" fill="#0f172a" stroke="#475569" stroke-width="2" />
+          <circle cx="54" cy="86" r="18" fill="#1e293b" />
+          <circle cx="54" cy="86" r="11" fill="#22d3ee" opacity="0.9" />
+          <circle cx="54" cy="86" r="5" fill="#ffffff" opacity="0.6" />
+        </g>
+        <g filter="url(#manu-shadow)">
+          <circle cx="146" cy="86" r="22" fill="#0f172a" stroke="#475569" stroke-width="2" />
+          <circle cx="146" cy="86" r="18" fill="#1e293b" />
+          <circle cx="146" cy="86" r="11" fill="#22d3ee" opacity="0.9" />
+          <circle cx="146" cy="86" r="5" fill="#ffffff" opacity="0.6" />
+        </g>
 
         <!-- Eyes Group -->
         <g id="manu-eyes">
           <!-- Left Eye -->
-          <g class="manu-eye" id="manu-left-eye" transform="translate(80, 85)">
-            <circle cx="0" cy="0" r="14" fill="url(#manu-eye-gradient)" stroke="#1e293b" stroke-width="2" />
-            <circle class="manu-pupil" cx="0" cy="0" r="6" fill="#1e293b" />
-            <circle cx="3" cy="-3" r="3" fill="white" opacity="0.8" />
+          <g class="manu-eye" id="manu-left-eye" transform="translate(76, 90)">
+            <circle cx="0" cy="0" r="18" fill="url(#manu-eye-gradient)" stroke="#0f172a" stroke-width="2.5" />
+            <circle class="manu-pupil" cx="0" cy="0" r="8" fill="#020617" />
+            <circle cx="5" cy="-5" r="5" fill="white" opacity="0.95" />
+            <circle cx="3" cy="-7" r="3" fill="white" opacity="0.7" />
           </g>
 
           <!-- Right Eye -->
-          <g class="manu-eye" id="manu-right-eye" transform="translate(120, 85)">
-            <circle cx="0" cy="0" r="14" fill="url(#manu-eye-gradient)" stroke="#1e293b" stroke-width="2" />
-            <circle class="manu-pupil" cx="0" cy="0" r="6" fill="#1e293b" />
-            <circle cx="3" cy="-3" r="3" fill="white" opacity="0.8" />
+          <g class="manu-eye" id="manu-right-eye" transform="translate(124, 90)">
+            <circle cx="0" cy="0" r="18" fill="url(#manu-eye-gradient)" stroke="#0f172a" stroke-width="2.5" />
+            <circle class="manu-pupil" cx="0" cy="0" r="8" fill="#020617" />
+            <circle cx="5" cy="-5" r="5" fill="white" opacity="0.95" />
+            <circle cx="3" cy="-7" r="3" fill="white" opacity="0.7" />
           </g>
 
-          <!-- Eye Lids (for blink) -->
-          <path class="manu-eye-lid" d="M 70 85 Q 80 80 90 85 Q 100 90 110 85 Q 120 80 130 85"
-                fill="none" stroke="#f1f5f9" stroke-width="12" stroke-linecap="round" />
+          <!-- Eye Lids (for blink / sleepy) -->
+          <path class="manu-eye-lid" d="M 64 90 Q 76 86 88 90 Q 100 94 112 90 Q 124 86 136 90"
+                fill="none" stroke="#f8fafc" stroke-width="16" stroke-linecap="round" />
         </g>
 
         <!-- Eyebrows -->
-        <path d="M 75 65 Q 85 60 95 65" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round" id="manu-brow-left" />
-        <path d="M 105 65 Q 115 60 125 65" fill="none" stroke="#334155" stroke-width="3" stroke-linecap="round" id="manu-brow-right" />
+        <path d="M 70 70 Q 80 64 90 70" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" id="manu-brow-left" />
+        <path d="M 110 70 Q 120 64 130 70" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round" id="manu-brow-right" />
 
         <!-- Mouth -->
-        <path class="manu-mouth" d="M 90 110 Q 100 115 110 110" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round" />
+        <path class="manu-mouth" d="M 93 114 Q 100 120 107 114" fill="none" stroke="#ef4444" stroke-width="4.5" stroke-linecap="round" />
 
         <!-- Cheeks -->
-        <ellipse cx="78" cy="100" rx="6" ry="4" fill="#f472b6" opacity="0.6" />
-        <ellipse cx="122" cy="100" rx="6" ry="4" fill="#f472b6" opacity="0.6" />
+        <ellipse cx="74" cy="106" rx="8" ry="6" fill="#f472b6" opacity="0.45" />
+        <ellipse cx="126" cy="106" rx="8" ry="6" fill="#f472b6" opacity="0.45" />
       </g>
 
       <!-- Body -->
-      <g id="manu-body" transform="translate(0, 20)">
-        <ellipse cx="100" cy="140" rx="35" ry="30" fill="url(#manu-body-gradient)" />
-        <circle cx="100" cy="125" r="12" fill="#22d3ee" />
-        <circle cx="100" cy="125" r="6" fill="#ffffff" />
+      <g id="manu-body" transform="translate(0, 24)">
+        <!-- Torso -->
+        <ellipse cx="100" cy="144" rx="40" ry="36" fill="url(#manu-body-gradient)" />
+        <!-- Glowing chest light -->
+        <circle cx="100" cy="134" r="16" fill="#22d3ee" filter="url(#manu-glow)" />
+        <circle cx="100" cy="134" r="10" fill="#ffffff" opacity="0.95" />
+        <circle cx="100" cy="134" r="5" fill="#ffffff" opacity="1" />
 
         <!-- Arms -->
-        <path d="M 70 125 Q 50 130 45 145" fill="none" stroke="#334155" stroke-width="8" stroke-linecap="round" />
-        <path d="M 130 125 Q 150 130 155 145" fill="none" stroke="#334155" stroke-width="8" stroke-linecap="round" />
+        <path d="M 66 128 Q 46 134 40 152" fill="none" stroke="#334155" stroke-width="9" stroke-linecap="round" />
+        <path d="M 134 128 Q 154 134 160 152" fill="none" stroke="#334155" stroke-width="9" stroke-linecap="round" />
 
         <!-- Hands -->
-        <circle cx="45" cy="145" r="6" fill="#475569" />
-        <circle cx="155" cy="145" r="6" fill="#475569" />
+        <circle cx="40" cy="152" r="8" fill="#475569" />
+        <circle cx="160" cy="152" r="8" fill="#475569" />
       </g>
 
       <!-- Feet -->
-      <ellipse cx="90" cy="185" rx="12" ry="6" fill="#334155" />
-      <ellipse cx="110" cy="185" rx="12" ry="6" fill="#334155" />
+      <ellipse cx="88" cy="190" rx="15" ry="8" fill="#1e293b" />
+      <ellipse cx="112" cy="190" rx="15" ry="8" fill="#1e293b" />
     </svg>
   `;
 }
@@ -919,7 +966,7 @@ function getChatPanelHTML() {
   return `
     <div class="manu-chat-header">
       <h2>🤖 Manu</h2>
-      <button class="manu-chat-close" title="Close">×</button>
+      <button class="manu-chat-close" title="Close"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
     </div>
     <div id="manu-messages" class="manu-messages"></div>
     <div class="manu-chat-input-area">
