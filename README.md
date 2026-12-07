@@ -1,7 +1,5 @@
 # 🤖 Manu Companion
 
-[![GitHub stars](https://img.shields.io/github/stars/rudrakhairnar16-bit/ManuCompanion?style=social)](https://github.com/rudrakhairnar16-bit/ManuCompanion/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/rudrakhairnar16-bit/ManuCompanion?style=social)](https://github.com/rudrakhairnar16-bit/ManuCompanion/network/members)
 [![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-blue.svg)](https://chrome.google.com/webstore)
 [![Node.js](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/)
@@ -10,6 +8,8 @@
 **Manu** — Your Personality-Driven AI Browser Companion. Smart. Sassy. Always Here.
 
 A Chrome Manifest V3 browser extension featuring an animated mascot with 11 emotion states, a Shadow DOM chat interface, local conversation memory, and xAI Grok integration.
+
+![Manu expression sheet](extension/assets/manu-personality-expression-sheet.png)
 
 ---
 
