@@ -6,6 +6,19 @@
  * Communicates with background script and backend API.
  */
 
+// Simple debounce utility
+function debounce(func, wait) {
+  let timeout;
+  return function executedFunction(...args) {
+    const later = () => {
+      clearTimeout(timeout);
+      func(...args);
+    };
+    clearTimeout(timeout);
+    timeout = setTimeout(later, wait);
+  };
+}
+
 // Wait for DOM to be ready
 function initManu() {
   // Check if already initialized
@@ -264,14 +277,14 @@ function createManu(settings = {}) {
     host.style.bottom = 'auto';
 
     // Save position to storage (debounced)
-    if (moveTimer) clearTimeout(moveTimer);
-    moveTimer = setTimeout(() => {
+    const savePosition = debounce(() => {
       const rect = host.getBoundingClientRect();
       chrome.runtime.sendMessage({
         type: 'SAVE_AVATAR_POSITION',
         data: { x: rect.left, y: rect.top },
       });
     }, 500);
+    savePosition();
   }
 
   function onMouseUp(e) {

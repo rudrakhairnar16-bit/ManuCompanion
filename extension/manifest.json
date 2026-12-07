@@ -24,17 +24,6 @@
       "matches": [
         "<all_urls>"
       ],
-      "exclude_matches": [
-        "chrome://*",
-        "chrome-extension://*",
-        "moz-extension://*",
-        "edge://*",
-        "opera://*",
-        "brave://*",
-        "about:*",
-        "view-source:*",
-        "devtools://*"
-      ],
       "js": [
         "content.js"
       ],
