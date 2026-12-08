@@ -9,10 +9,10 @@
 **Your Apple Liquid Glass AI Browser & Coding Mascot — _Smart. Sassy. Always Here._**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg?style=for-the-badge)](LICENSE)
-[![Manifest V3](https://img.shields.io/badge/Extension-MV3_v1.2.0_(All_Browsers)-3b82f6.svg?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/manifest.json)
+[![Manifest V3](https://img.shields.io/badge/Extension-MV3_v1.3.0_(All_Browsers)-3b82f6.svg?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/manifest.json)
 [![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B_Zero_Deps-10b981.svg?style=for-the-badge&logo=nodedotjs&logoColor=white)](backend/package.json)
 [![Vercel Deployed](https://img.shields.io/badge/Backend-Vercel_Serverless-000000.svg?style=for-the-badge&logo=vercel&logoColor=white)](https://manu-companion-backend.vercel.app/health)
-[![Tests Passing](https://img.shields.io/badge/Tests-46%2F46_Passing-06b6d4.svg?style=for-the-badge)](#testing)
+[![Tests Passing](https://img.shields.io/badge/Tests-49%2F49_Passing-06b6d4.svg?style=for-the-badge)](#testing)
 
 [Features](#-features) •
 [Meet Manu Nova](#-meet-manu-nova) •
@@ -34,6 +34,7 @@ Most browser AI extensions are boring sidebars. **Manu Companion** brings a livi
 - **🎭 11 Live Mascot Emotions**: Manu Nova reacts to your conversation in real time — synced across both the **draggable floating mascot** (with arms, hands, legs, and boots) and the **live mini-mascot inside the chat header**.
 - **👁️ Alive Motion Engine**: Smooth cursor eye-tracking (`requestAnimationFrame`-throttled), natural 3–6.5s auto-blink cycle, viewport-smart chat anchoring (never clips off-screen), and full `prefers-reduced-motion` support.
 - **🎛️ Instant On/Off & Per-Site Controls**: Pause Manu globally from the extension popup, or hide Manu on specific domains in one click from the chat header or Settings.
+- **🎙️ Voice Replies & Mic Input**: Speaks replies aloud with mouth-synced animation (skipping raw code syntax), per-message replay (`🔊`), Web Audio chimes, customizable volume/speed/language (`en-US`, `en-IN`, `hi-IN`, `en-GB`), and hands-free Mic input.
 - **🌐 Cross-Browser Support**: Works across **Chrome, Brave, Microsoft Edge, Opera, Vivaldi, Arc**, and **Firefox** (`dist/` builds dedicated Chromium + Firefox packages).
 - **⚡ Zero-Dependency Serverless Backend**: Pure Node.js HTTP & Vercel Serverless proxy supporting **Groq** (`openai/gpt-oss-120b` auto-detected) and **xAI Grok** (`https://api.x.ai/v1`), keeping API keys completely off the browser.
 
@@ -111,7 +112,8 @@ ManuCompanion/
 │   ├── components/
 │   │   ├── mascot.js                 # Manu Nova SVG + 11-emotion engine + tag parser
 │   │   ├── markdown.js               # Safe DOM markdown & syntax-highlighted code blocks
-│   │   └── styles.js                 # Apple Liquid Glass Shadow DOM stylesheet
+│   │   ├── styles.js                 # Apple Liquid Glass Shadow DOM stylesheet
+│   │   └── voice.js                  # TTS voice replies, Mic STT, and Web Audio chimes
 │   ├── popup.html / popup.js         # Master ON/OFF switch, per-site hide, live health
 │   ├── settings.html / settings.js   # Backend URL, model, theme, avatar size, hidden sites
 │   ├── assets/icons/                 # 16, 48, 128 PNG & SVG icons
@@ -185,8 +187,8 @@ Build clean, submission-ready packages for **all browsers** (excluding tests and
 ```powershell
 node scripts/package-extension.js
 # Outputs:
-#   dist/manu-companion-chromium-v1.2.0.zip (+ unpacked folder)
-#   dist/manu-companion-firefox-v1.2.0.zip  (+ unpacked folder)
+#   dist/manu-companion-chromium-v1.3.0.zip (+ unpacked folder)
+#   dist/manu-companion-firefox-v1.3.0.zip  (+ unpacked folder)
 ```
 
 See **[CHROME_WEB_STORE.md](docs/CHROME_WEB_STORE.md)** and **[PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md)** for Chrome Web Store, Edge Add-ons, Brave, and Firefox AMO instructions.
@@ -196,11 +198,11 @@ See **[CHROME_WEB_STORE.md](docs/CHROME_WEB_STORE.md)** and **[PRIVACY_POLICY.md
 ## 🧪 Testing
 
 ```powershell
-# Backend unit, route, and HTTP server tests (37 tests)
+# Backend unit, route, and HTTP server tests (38 tests)
 cd backend
 npm test
 
-# Extension mascot, markdown, styles, and manifest tests (9 tests)
+# Extension mascot, markdown, voice, styles, and manifest tests (11 tests)
 cd ..\extension
 node --test tests/content.test.js
 ```

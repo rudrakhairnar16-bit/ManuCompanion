@@ -169,6 +169,36 @@
   </div>
 
   <div class="card">
+    <h3>Voice &amp; Audio</h3>
+    <div class="checkbox-group">
+      <input type="checkbox" id="voice-enabled" checked />
+      <label for="voice-enabled">Enable Manu Nova voice replies (Text-to-Speech)</label>
+    </div>
+    <div class="checkbox-group">
+      <input type="checkbox" id="voice-auto-send" checked />
+      <label for="voice-auto-send">Auto-send after speaking into Mic</label>
+    </div>
+    <div class="form-group">
+      <label for="voice-lang">Voice Language</label>
+      <select id="voice-lang">
+        <option value="en-US">English (US)</option>
+        <option value="en-IN">English (India)</option>
+        <option value="hi-IN">Hindi (India)</option>
+        <option value="en-GB">English (UK)</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="voice-volume">Volume (<span id="voice-volume-label">70%</span>)</label>
+      <input type="range" id="voice-volume" min="0" max="100" value="70" />
+    </div>
+    <div class="form-group">
+      <label for="voice-rate">Speech Speed (<span id="voice-rate-label">1.0x</span>)</label>
+      <input type="range" id="voice-rate" min="70" max="150" value="103" />
+    </div>
+    <button class="secondary" id="test-voice" type="button">Test Manu Voice</button>
+  </div>
+
+  <div class="card">
     <h3>Conversation Memory</h3>
     <button class="secondary" id="clear-history">Clear Conversation History</button>
     <div class="warning-box">
@@ -179,9 +209,10 @@
   <button class="save" id="save-settings">Save Settings</button>
 
   <div class="footer">
-    Manu Companion v1.0.0 · API keys stay on your backend only.
+    Manu Companion v1.3.0 · API keys stay on your backend only.
   </div>
 
+  <script src="components/voice.js"></script>
   <script src="settings.js"></script>
 </body>
 </html>

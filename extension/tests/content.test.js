@@ -22,6 +22,12 @@ const {
   renderMessageContent,
 } = require('../components/markdown');
 const { getManuGlassStyles } = require('../components/styles');
+const {
+  stripMarkdownForSpeech,
+  pickBestVoice,
+  isSpeechSynthesisSupported,
+  getSpeechRecognitionCtor,
+} = require('../components/voice');
 
 function createMockDocument() {
   const makeNode = (tagName) => ({
@@ -207,4 +213,29 @@ test('content script & manifest - CWS compliance, visible Off button, and no res
   assert.strictEqual(manifest.manifest_version, 3);
   assert.deepStrictEqual(manifest.permissions, ['storage', 'activeTab']);
   assert.deepStrictEqual(manifest.host_permissions, ['https://manu-companion-backend.vercel.app/*']);
+  assert.ok(manifest.content_scripts[0].js.includes('components/voice.js'));
+});
+
+test('voice - strips markdown/code blocks cleanly for natural speech', () => {
+  const spoken = stripMarkdownForSpeech('Here is **bold** `code`:\n```js\nconst x = 1;\n```\nDone!');
+  assert.strictEqual(spoken.includes('```'), false);
+  assert.strictEqual(spoken.includes('const x'), false);
+  assert.ok(spoken.includes('bold code'));
+  assert.ok(spoken.includes('code snippet'));
+});
+
+test('voice - picks best matching voice by language and detects browser APIs safely', () => {
+  const voices = [
+    { name: 'Basic US', lang: 'en-US' },
+    { name: 'Google हिन्दी', lang: 'hi-IN' },
+    { name: 'Microsoft Neerja Natural', lang: 'en-IN' },
+  ];
+  assert.strictEqual(pickBestVoice(voices, 'hi-IN').name, 'Google हिन्दी');
+  assert.strictEqual(pickBestVoice(voices, 'en-IN').name, 'Microsoft Neerja Natural');
+  assert.strictEqual(isSpeechSynthesisSupported(null), false);
+  assert.strictEqual(getSpeechRecognitionCtor({}), null);
+  assert.strictEqual(
+    isSpeechSynthesisSupported({ speechSynthesis: {}, SpeechSynthesisUtterance: function () {} }),
+    true
+  );
 });

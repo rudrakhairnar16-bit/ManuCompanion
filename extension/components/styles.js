@@ -277,6 +277,69 @@
         transform: scale(1.06);
       }
 
+      .manu-icon-btn.manu-voice-on {
+        color: #22d3ee;
+        border-color: rgba(34, 211, 238, 0.45);
+        background: rgba(34, 211, 238, 0.14);
+      }
+
+      .manu-msg-meta {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        margin-top: 4px;
+        padding: 0 4px;
+      }
+
+      .manu-msg-speak {
+        background: none;
+        border: none;
+        padding: 0 4px;
+        color: var(--manu-text-muted);
+        cursor: pointer;
+        font-size: 11px;
+        line-height: 1;
+        border-radius: 6px;
+        transition: color 0.15s ease, background 0.15s ease;
+      }
+
+      .manu-msg-speak:hover {
+        color: #22d3ee;
+        background: var(--manu-glass-surface);
+      }
+
+      .manu-mic-btn {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        border: 1px solid var(--manu-glass-border);
+        background: var(--manu-glass-surface);
+        color: var(--manu-text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+      }
+
+      .manu-mic-btn:hover {
+        background: var(--manu-glass-surface-hover);
+        border-color: rgba(34, 211, 238, 0.55);
+      }
+
+      .manu-mic-btn.manu-listening {
+        background: rgba(34, 211, 238, 0.22);
+        border-color: #22d3ee;
+        color: #22d3ee;
+        animation: manu-mic-pulse 1.1s ease-in-out infinite;
+      }
+
+      @keyframes manu-mic-pulse {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(34, 211, 238, 0.45); }
+        50% { box-shadow: 0 0 0 7px rgba(34, 211, 238, 0); }
+      }
+
       .manu-off-btn {
         background: rgba(248, 113, 113, 0.16);
         border: 1px solid rgba(248, 113, 113, 0.38);

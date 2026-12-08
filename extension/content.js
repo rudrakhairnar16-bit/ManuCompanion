@@ -116,6 +116,7 @@ function createManu(settings = {}) {
   const mascot = globalThis.ManuMascot;
   const markdown = globalThis.ManuMarkdown;
   const styles = globalThis.ManuStyles;
+  const voice = globalThis.ManuVoice || null;
 
   if (!mascot || !markdown || !styles) {
     console.error('[Manu] Required extension components failed to load');
@@ -127,6 +128,11 @@ function createManu(settings = {}) {
     xaiModel: '',
     avatarPosition: { x: null, y: null },
     avatarSize: 80,
+    volume: 0.7,
+    voiceEnabled: true,
+    voiceAutoSend: true,
+    voiceRate: 1.03,
+    voiceLang: 'en-US',
     reducedMotion: false,
     showWelcomeMessage: true,
     theme: 'auto',
@@ -186,6 +192,9 @@ function createManu(settings = {}) {
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
           <span>Off</span>
         </button>
+        <button type="button" class="manu-icon-btn" id="manu-voice-toggle" title="Toggle Manu Voice" aria-label="Toggle Manu Voice">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        </button>
         <button type="button" class="manu-icon-btn" id="manu-clear-history" title="Clear conversation" aria-label="Clear conversation">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
         </button>
@@ -206,6 +215,9 @@ function createManu(settings = {}) {
     </div>
     <div class="manu-chat-input-area">
       <textarea id="manu-message-input" rows="1" placeholder="Ask Manu Nova... (Shift+Enter for newline)" maxlength="2000" aria-label="Message Manu"></textarea>
+      <button type="button" class="manu-mic-btn" id="manu-mic-btn" title="Voice input (Mic)" aria-label="Voice input">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+      </button>
       <button type="button" id="manu-send-btn">Send</button>
     </div>
   `;
@@ -228,11 +240,39 @@ function createManu(settings = {}) {
   const emotionLabelEl = shadow.getElementById('manu-emotion-label');
   const messageInput = shadow.getElementById('manu-message-input');
   const sendBtn = shadow.getElementById('manu-send-btn');
+  const micBtn = shadow.getElementById('manu-mic-btn');
+  const voiceToggleBtn = shadow.getElementById('manu-voice-toggle');
   const closeBtn = shadow.getElementById('manu-chat-close');
   const hideSiteBtn = shadow.getElementById('manu-hide-site');
   const clearBtn = shadow.getElementById('manu-clear-history');
   const settingsBtn = shadow.getElementById('manu-settings-btn');
   const messagesContainer = shadow.getElementById('manu-messages');
+  let activeRecognizer = null;
+  let isListening = false;
+
+  function setSpeakingAnim(active) {
+    avatar.classList.toggle('manu-speaking', active);
+    if (headerMascot) headerMascot.classList.toggle('manu-speaking', active);
+  }
+
+  function speakReply(text) {
+    if (!voice || mergedSettings.voiceEnabled === false) return false;
+    return voice.speakText(text, {
+      volume: mergedSettings.volume,
+      rate: mergedSettings.voiceRate,
+      lang: mergedSettings.voiceLang,
+      onStart: () => setSpeakingAnim(true),
+      onEnd: () => setSpeakingAnim(false),
+    });
+  }
+
+  function syncVoiceButtonUI() {
+    if (!voiceToggleBtn) return;
+    const on = mergedSettings.voiceEnabled !== false;
+    voiceToggleBtn.classList.toggle('manu-voice-on', on);
+    voiceToggleBtn.title = on ? 'Voice replies ON (click to mute)' : 'Voice replies Muted (click to enable)';
+    voiceToggleBtn.setAttribute('aria-pressed', String(on));
+  }
 
   function applySettingsToUI() {
     const size = Math.min(160, Math.max(40, Number(mergedSettings.avatarSize) || 80));
@@ -240,6 +280,7 @@ function createManu(settings = {}) {
     avatar.style.height = `${size}px`;
     host.setAttribute('data-theme', resolveThemeMode(mergedSettings.theme));
     host.setAttribute('data-reduced-motion', String(Boolean(mergedSettings.reducedMotion)));
+    syncVoiceButtonUI();
   }
 
   function applyAvatarPosition() {
@@ -456,6 +497,11 @@ function createManu(settings = {}) {
       setTimeout(() => messageInput.focus(), 60);
     } else {
       chatPanel.classList.add('manu-hidden');
+      if (voice) voice.stopSpeaking();
+      if (activeRecognizer && isListening) {
+        try { activeRecognizer.stop(); } catch (_err) { /* ignore */ }
+      }
+      setSpeakingAnim(false);
       setEmotion('idle');
     }
   }
@@ -493,12 +539,36 @@ function createManu(settings = {}) {
       bubble.textContent = content;
     }
 
+    const metaRow = document.createElement('div');
+    metaRow.className = 'manu-msg-meta';
+
     const timeEl = document.createElement('div');
     timeEl.className = 'manu-message-time';
+    timeEl.style.marginTop = '0';
     timeEl.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    metaRow.appendChild(timeEl);
+
+    if (role === 'assistant' && voice && voice.isSpeechSynthesisSupported() && !isError) {
+      const speakBtn = document.createElement('button');
+      speakBtn.type = 'button';
+      speakBtn.className = 'manu-msg-speak';
+      speakBtn.title = 'Listen to reply';
+      speakBtn.setAttribute('aria-label', 'Listen to reply');
+      speakBtn.textContent = '🔊';
+      speakBtn.addEventListener('click', () => {
+        voice.speakText(content, {
+          volume: mergedSettings.volume,
+          rate: mergedSettings.voiceRate,
+          lang: mergedSettings.voiceLang,
+          onStart: () => setSpeakingAnim(true),
+          onEnd: () => setSpeakingAnim(false),
+        });
+      });
+      metaRow.appendChild(speakBtn);
+    }
 
     messageEl.appendChild(bubble);
-    messageEl.appendChild(timeEl);
+    messageEl.appendChild(metaRow);
     messagesContainer.appendChild(messageEl);
     messagesContainer.scrollTop = messagesContainer.scrollHeight;
 
@@ -585,12 +655,17 @@ function createManu(settings = {}) {
           const parsed = mascot.parseEmotionFromReply(rawReply);
 
           setEmotion(parsed.emotion);
-          avatar.classList.add('manu-speaking');
-          if (headerMascot) headerMascot.classList.add('manu-speaking');
-          setTimeout(() => {
-            avatar.classList.remove('manu-speaking');
-            if (headerMascot) headerMascot.classList.remove('manu-speaking');
-          }, 1100);
+          if (voice && mergedSettings.voiceEnabled !== false) {
+            voice.playChime('receive', mergedSettings.volume);
+            const spoke = speakReply(parsed.text);
+            if (!spoke) {
+              setSpeakingAnim(true);
+              setTimeout(() => setSpeakingAnim(false), 1100);
+            }
+          } else {
+            setSpeakingAnim(true);
+            setTimeout(() => setSpeakingAnim(false), 1100);
+          }
           addMessage('assistant', parsed.text);
         }
       );
@@ -614,8 +689,93 @@ function createManu(settings = {}) {
   sendBtn.addEventListener('click', (e) => {
     e.preventDefault();
     e.stopPropagation();
+    if (voice && mergedSettings.voiceEnabled !== false) {
+      voice.playChime('send', mergedSettings.volume);
+    }
     sendMessage();
   });
+
+  if (voiceToggleBtn) {
+    voiceToggleBtn.addEventListener('click', () => {
+      const nextVoice = mergedSettings.voiceEnabled === false;
+      mergedSettings.voiceEnabled = nextVoice;
+      if (!nextVoice && voice) {
+        voice.stopSpeaking();
+        setSpeakingAnim(false);
+      }
+      syncVoiceButtonUI();
+      chrome.runtime.sendMessage({
+        type: 'UPDATE_SETTINGS',
+        data: { voiceEnabled: nextVoice },
+      });
+    });
+  }
+
+  if (micBtn) {
+    micBtn.addEventListener('click', () => {
+      if (!voice) return;
+      if (isListening && activeRecognizer) {
+        try { activeRecognizer.stop(); } catch (_err) { /* ignore */ }
+        return;
+      }
+
+      const recognizer = voice.createRecognizer({
+        lang: mergedSettings.voiceLang || 'en-US',
+        onStart: () => {
+          isListening = true;
+          micBtn.classList.add('manu-listening');
+          setEmotion('curious');
+          if (mergedSettings.voiceEnabled !== false) {
+            voice.playChime('listen', mergedSettings.volume);
+          }
+        },
+        onResult: ({ finalText, interimText }) => {
+          const combined = [finalText, interimText].filter(Boolean).join(' ').trim();
+          if (combined) {
+            messageInput.value = combined;
+            autoResizeInput();
+          }
+        },
+        onError: (errCode) => {
+          isListening = false;
+          micBtn.classList.remove('manu-listening');
+          setEmotion('sad');
+          const msg = errCode === 'not-allowed'
+            ? 'Microphone permission denied for this site.'
+            : (errCode === 'network'
+              ? 'Browser speech recognition service is unavailable (typing & TTS replies still work).'
+              : `Voice input stopped (${errCode}).`);
+          addMessage('assistant', msg, false, true);
+        },
+        onEnd: (finalText) => {
+          isListening = false;
+          micBtn.classList.remove('manu-listening');
+          if (finalText) {
+            messageInput.value = finalText;
+            autoResizeInput();
+            if (mergedSettings.voiceAutoSend !== false) {
+              sendMessage();
+            } else {
+              messageInput.focus();
+            }
+          }
+        },
+      });
+
+      if (!recognizer) {
+        addMessage('assistant', 'Voice mic is not supported in this browser (TTS voice replies still work!).', false, true);
+        return;
+      }
+
+      activeRecognizer = recognizer;
+      try {
+        recognizer.start();
+      } catch (_err) {
+        isListening = false;
+        micBtn.classList.remove('manu-listening');
+      }
+    });
+  }
   messageInput.addEventListener('input', autoResizeInput);
   messageInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -704,6 +864,10 @@ function createManu(settings = {}) {
     },
     destroy: () => {
       stopBlinkCycle();
+      if (voice) voice.stopSpeaking();
+      if (activeRecognizer && isListening) {
+        try { activeRecognizer.stop(); } catch (_err) { /* ignore */ }
+      }
       document.removeEventListener('mousemove', onDocMouseMove);
       document.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerup', onPointerUp);
@@ -714,6 +878,6 @@ function createManu(settings = {}) {
         chrome.storage.onChanged.removeListener(onStorageChanged);
       }
     },
-    getVersion: () => '1.2.0',
+    getVersion: () => '1.3.0',
   };
 }

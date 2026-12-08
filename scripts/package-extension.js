@@ -26,6 +26,7 @@ const INCLUDE_FILES = [
   'components/mascot.js',
   'components/markdown.js',
   'components/styles.js',
+  'components/voice.js',
   'assets/icons/manu-16.png',
   'assets/icons/manu-48.png',
   'assets/icons/manu-128.png',

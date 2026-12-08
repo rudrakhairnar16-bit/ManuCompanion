@@ -11,6 +11,14 @@ const reducedMotionInput = document.getElementById('reduced-motion');
 const showWelcomeInput = document.getElementById('show-welcome');
 const avatarSizeInput = document.getElementById('avatar-size');
 const themeSelect = document.getElementById('theme');
+const voiceEnabledInput = document.getElementById('voice-enabled');
+const voiceAutoSendInput = document.getElementById('voice-auto-send');
+const voiceLangSelect = document.getElementById('voice-lang');
+const voiceVolumeInput = document.getElementById('voice-volume');
+const voiceVolumeLabel = document.getElementById('voice-volume-label');
+const voiceRateInput = document.getElementById('voice-rate');
+const voiceRateLabel = document.getElementById('voice-rate-label');
+const testVoiceBtn = document.getElementById('test-voice');
 const disabledSitesList = document.getElementById('disabled-sites-list');
 const saveBtn = document.getElementById('save-settings');
 const clearHistoryBtn = document.getElementById('clear-history');
@@ -62,6 +70,15 @@ function loadSettings() {
     showWelcomeInput.checked = currentSettings.showWelcomeMessage !== false;
     avatarSizeInput.value = currentSettings.avatarSize || 80;
     themeSelect.value = currentSettings.theme || 'auto';
+    voiceEnabledInput.checked = currentSettings.voiceEnabled !== false;
+    voiceAutoSendInput.checked = currentSettings.voiceAutoSend !== false;
+    voiceLangSelect.value = currentSettings.voiceLang || 'en-US';
+    const volPct = Math.round((currentSettings.volume ?? 0.7) * 100);
+    voiceVolumeInput.value = String(volPct);
+    voiceVolumeLabel.textContent = `${volPct}%`;
+    const rateVal = Number(currentSettings.voiceRate ?? 1.03);
+    voiceRateInput.value = String(Math.round(rateVal * 100));
+    voiceRateLabel.textContent = `${rateVal.toFixed(2)}x`;
     renderDisabledSites();
   });
 }
@@ -100,6 +117,11 @@ function saveSettings() {
     showWelcomeMessage: showWelcomeInput.checked,
     avatarSize,
     theme: themeSelect.value || 'auto',
+    voiceEnabled: voiceEnabledInput.checked,
+    voiceAutoSend: voiceAutoSendInput.checked,
+    voiceLang: voiceLangSelect.value || 'en-US',
+    volume: Math.min(1, Math.max(0, Number(voiceVolumeInput.value) / 100)),
+    voiceRate: Math.min(1.5, Math.max(0.7, Number(voiceRateInput.value) / 100)),
   };
 
   chrome.runtime.sendMessage({ type: 'UPDATE_SETTINGS', data: updated }, (response) => {
@@ -139,6 +161,24 @@ function showError(message) {
   alertSuccess.classList.add('hidden');
   setTimeout(() => alertError.classList.add('hidden'), 5000);
 }
+
+voiceVolumeInput.addEventListener('input', () => {
+  voiceVolumeLabel.textContent = `${voiceVolumeInput.value}%`;
+});
+voiceRateInput.addEventListener('input', () => {
+  voiceRateLabel.textContent = `${(Number(voiceRateInput.value) / 100).toFixed(2)}x`;
+});
+testVoiceBtn.addEventListener('click', () => {
+  if (!globalThis.ManuVoice || !globalThis.ManuVoice.isSpeechSynthesisSupported()) {
+    showError('Text-to-Speech is not supported in this browser.');
+    return;
+  }
+  globalThis.ManuVoice.speakText("Hi! I'm Manu Nova. Your voice settings sound great!", {
+    volume: Number(voiceVolumeInput.value) / 100,
+    rate: Number(voiceRateInput.value) / 100,
+    lang: voiceLangSelect.value || 'en-US',
+  });
+});
 
 saveBtn.addEventListener('click', saveSettings);
 clearHistoryBtn.addEventListener('click', clearHistory);

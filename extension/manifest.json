@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Manu Companion",
   "short_name": "Manu Nova",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Manu Nova - Your Apple Liquid Glass AI Browser & Coding Companion with 11 live expressions.",
   "author": "Manu Team",
   "minimum_chrome_version": "109",
@@ -34,6 +34,7 @@
         "components/mascot.js",
         "components/markdown.js",
         "components/styles.js",
+        "components/voice.js",
         "content.js"
       ]
     }
