@@ -6,26 +6,48 @@
  * rate limiting, retry logic, and error handling.
  */
 
-const { validateMessages, validateOrigin, validateApiKey } = require('../utils/validator');
-const RateLimiter = require('../utils/rateLimiter');
+const {
+  validateMessages,
+  validateOrigin,
+  validateApiKey,
+  validateModel,
+} = require('../utils/validator');
+
+const TRANSIENT_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
+
+/**
+ * Extract client IP without trusting X-Forwarded-For unless trustProxy is enabled.
+ */
+function getClientIp(request, trustProxy) {
+  if (trustProxy) {
+    const realIp = request.headers['x-real-ip'];
+    if (realIp) return String(realIp).trim();
+    if (request.headers['x-forwarded-for']) {
+      const first = String(request.headers['x-forwarded-for']).split(',')[0].trim();
+      if (first) return first;
+    }
+  }
+  return request.socket?.remoteAddress || 'unknown';
+}
 
 /**
  * Create the chat route handler.
  * @param {Object} config - Backend configuration
- * @param {RateLimiter} rateLimiter - Rate limiter instance
- * @param {Object} fetch - Fetch function (injected for testing)
+ * @param {Object} rateLimiter - Rate limiter instance
+ * @param {Function} fetch - Fetch function (injected for testing)
  */
 function createChatRoute(config, rateLimiter, fetch = global.fetch) {
   return async (request, reply) => {
     const startTime = Date.now();
 
     try {
-      // 1. Validate origin
-      const origin = request.headers.origin || request.headers.referer || '';
+      // 1. Validate origin strictly
+      const origin = request.headers.origin || '';
       const originValidation = validateOrigin(
         origin,
         config.security.allowedOrigins,
-        config.security.allowAnyExtensionOrigin
+        config.security.allowAnyExtensionOrigin,
+        config.security.allowChromeExtensionOrigins
       );
 
       if (!originValidation.valid) {
@@ -35,22 +57,22 @@ function createChatRoute(config, rateLimiter, fetch = global.fetch) {
         });
       }
 
-      // 2. Get client IP for rate limiting
-      const clientIp = request.headers['x-forwarded-for'] ||
-        request.socket.remoteAddress ||
-        'unknown';
-
-      // 3. Check rate limit
+      // 2. Check rate limit
+      const clientIp = getClientIp(request, Boolean(config.security.trustProxy));
       const rateLimitResult = rateLimiter.check(clientIp);
       if (!rateLimitResult.allowed) {
+        const retryAfter = Math.max(1, Math.ceil((rateLimitResult.resetTime - Date.now()) / 1000));
+        if (typeof reply.header === 'function') {
+          reply.header('Retry-After', String(retryAfter));
+        }
         return reply.status(429).send({
           error: 'Too Many Requests',
           message: 'Rate limit exceeded. Please try again later.',
-          retryAfter: Math.ceil(rateLimitResult.resetTime / 1000 - Date.now() / 1000),
+          retryAfter,
         });
       }
 
-      // 4. Validate API key is configured
+      // 3. Validate API key is configured
       const apiKeyValidation = validateApiKey(config.xai.apiKey);
       if (!apiKeyValidation.valid) {
         return reply.status(500).send({
@@ -59,30 +81,38 @@ function createChatRoute(config, rateLimiter, fetch = global.fetch) {
         });
       }
 
-      // 5. Parse and validate request body
-      let body;
-      try {
-        body = request.body;
-      } catch (err) {
-        return reply.status(400).send({
-          error: 'Bad Request',
-          message: 'Invalid JSON body',
-        });
-      }
-
-      if (!body || typeof body !== 'object') {
+      // 4. Validate request body
+      const body = request.body;
+      if (!body || typeof body !== 'object' || Array.isArray(body)) {
         return reply.status(400).send({
           error: 'Bad Request',
           message: 'Request body must be an object',
         });
       }
 
-      // 6. Validate messages
-      const messagesValidation = validateMessages(body.messages);
+      // 5. Validate messages (honor configured limits and disallow client system prompts)
+      const messagesValidation = validateMessages(body.messages, {
+        allowSystemRole: false,
+        maxMessageSize: config.request?.maxMessageSize,
+        maxContextMessages: config.request?.maxContextMessages,
+      });
       if (!messagesValidation.valid) {
         return reply.status(400).send({
           error: 'Bad Request',
           message: messagesValidation.error,
+        });
+      }
+
+      // 6. Validate optional model override (fall back to configured model if incompatible grok-beta on Groq)
+      const requestedModel =
+        config.xai.baseUrl.includes('groq.com') && body.model === 'grok-beta'
+          ? ''
+          : body.model;
+      const modelValidation = validateModel(requestedModel, config.xai.model);
+      if (!modelValidation.valid) {
+        return reply.status(400).send({
+          error: 'Bad Request',
+          message: modelValidation.error,
         });
       }
 
@@ -98,25 +128,35 @@ function createChatRoute(config, rateLimiter, fetch = global.fetch) {
         }
       }
 
-      // 8. Build xAI API request
+      // 8. Validate max_tokens
+      const requestedMaxTokens = Number(body.max_tokens);
+      const maxTokens = Number.isFinite(requestedMaxTokens) && requestedMaxTokens >= 1
+        ? Math.min(Math.floor(requestedMaxTokens), 4096)
+        : 1500;
+
+      // 9. Build xAI API request with backend-controlled personality prompt
+      const outboundMessages = config.xai.systemPrompt
+        ? [{ role: 'system', content: config.xai.systemPrompt }, ...messagesValidation.messages]
+        : messagesValidation.messages;
+
       const xaiRequestBody = {
-        model: config.xai.model,
-        messages: messagesValidation.messages,
+        model: modelValidation.model,
+        messages: outboundMessages,
         temperature,
         stream: false,
-        max_tokens: body.max_tokens || 1000,
+        max_tokens: maxTokens,
       };
 
-      // 9. Call xAI API with timeout and retry
+      // 10. Call xAI API with timeout cleanup and retry on network/transient errors
       const maxRetries = 2;
       let lastError;
       let xaiResponse;
 
       for (let attempt = 0; attempt <= maxRetries; attempt++) {
-        try {
-          const controller = new AbortController();
-          const timeoutId = setTimeout(() => controller.abort(), config.request.timeoutMs);
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), config.request.timeoutMs);
 
+        try {
           xaiResponse = await fetch(`${config.xai.baseUrl}/chat/completions`, {
             method: 'POST',
             headers: {
@@ -127,15 +167,20 @@ function createChatRoute(config, rateLimiter, fetch = global.fetch) {
             signal: controller.signal,
           });
 
-          clearTimeout(timeoutId);
-          break;
+          if (!TRANSIENT_STATUS_CODES.has(xaiResponse.status) || attempt === maxRetries) {
+            break;
+          }
         } catch (err) {
           lastError = err;
-          if (attempt < maxRetries) {
-            // Exponential backoff
-            await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+          xaiResponse = null;
+          if (attempt === maxRetries) {
+            break;
           }
+        } finally {
+          clearTimeout(timeoutId);
         }
+
+        await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
       }
 
       if (!xaiResponse) {
@@ -146,7 +191,7 @@ function createChatRoute(config, rateLimiter, fetch = global.fetch) {
         });
       }
 
-      // 10. Parse xAI response
+      // 11. Parse xAI response
       let xaiData;
       try {
         xaiData = await xaiResponse.json();
@@ -158,13 +203,17 @@ function createChatRoute(config, rateLimiter, fetch = global.fetch) {
       }
 
       if (!xaiResponse.ok) {
+        const upstreamError =
+          typeof xaiData.error === 'string'
+            ? xaiData.error
+            : xaiData.error?.message || xaiData.message || 'AI service returned an error';
         return reply.status(xaiResponse.status).send({
           error: 'AI Service Error',
-          message: xaiData.error?.message || 'AI service returned an error',
+          message: upstreamError,
         });
       }
 
-      // 11. Extract assistant message
+      // 12. Extract assistant message
       const assistantMessage = xaiData.choices?.[0]?.message;
       if (!assistantMessage) {
         return reply.status(502).send({
@@ -173,10 +222,10 @@ function createChatRoute(config, rateLimiter, fetch = global.fetch) {
         });
       }
 
-      // 12. Build response
+      // 13. Build response
       const response = {
         id: xaiData.id || `manu-${Date.now()}`,
-        model: config.xai.model,
+        model: modelValidation.model,
         created: Date.now(),
         message: {
           role: 'assistant',

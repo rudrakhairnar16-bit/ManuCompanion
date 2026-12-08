@@ -1,7 +1,6 @@
 'use strict';
 
 const http = require('http');
-const url = require('url');
 const config = require('./config');
 const createHealthRoute = require('./routes/health');
 const createChatRoute = require('./routes/chat');
@@ -67,34 +66,72 @@ class Router {
 }
 
 /**
- * Parse JSON body from request stream.
+ * Parse JSON body from request stream with a strict 1 MB byte limit.
  * @param {http.IncomingMessage} req
  * @returns {Promise<any>}
  */
 function parseBody(req) {
   return new Promise((resolve, reject) => {
-    let body = '';
+    const chunks = [];
+    let totalBytes = 0;
+    const maxBytes = 1024 * 1024;
+    let settled = false;
+
     req.on('data', (chunk) => {
-      body += chunk.toString();
-      // Prevent overly large bodies
-      if (body.length > 1024 * 1024) {
+      if (settled) return;
+      totalBytes += chunk.length;
+      if (totalBytes > maxBytes) {
+        settled = true;
         req.destroy();
         reject(new Error('Request body too large'));
+        return;
       }
+      chunks.push(chunk);
     });
     req.on('end', () => {
-      if (!body) {
+      if (settled) return;
+      settled = true;
+      if (totalBytes === 0) {
         resolve(null);
         return;
       }
       try {
-        resolve(JSON.parse(body));
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
       } catch (err) {
         reject(new Error('Invalid JSON'));
       }
     });
-    req.on('error', reject);
+    req.on('error', (err) => {
+      if (!settled) {
+        settled = true;
+        reject(err);
+      }
+    });
   });
+}
+
+/**
+ * Determine the allowed CORS origin header for a request.
+ * @param {http.IncomingMessage} req
+ * @param {Object} activeConfig
+ * @returns {string|null}
+ */
+function resolveCorsOrigin(req, activeConfig) {
+  const origin = req.headers.origin;
+  if (!origin) return null;
+  if (activeConfig.security.allowAnyExtensionOrigin) {
+    return origin;
+  }
+  if (
+    activeConfig.security.allowChromeExtensionOrigins &&
+    /^chrome-extension:\/\/[a-p]{32}$/.test(origin)
+  ) {
+    return origin;
+  }
+  if (activeConfig.security.allowedOrigins.includes(origin)) {
+    return origin;
+  }
+  return null;
 }
 
 /**
@@ -102,53 +139,66 @@ function parseBody(req) {
  * @param {http.ServerResponse} res
  * @param {number} statusCode
  * @param {Object} data
+ * @param {string|null} corsOrigin
+ * @param {Record<string, string>} extraHeaders
  */
-function sendJson(res, statusCode, data) {
+function sendJson(res, statusCode, data, corsOrigin = null, extraHeaders = {}) {
   const body = JSON.stringify(data);
-  res.writeHead(statusCode, {
+  const headers = {
     'Content-Type': 'application/json',
     'Content-Length': Buffer.byteLength(body),
-    'Access-Control-Allow-Origin': '*', // Extension communicates via message passing
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type, Origin',
-  });
+    'X-Content-Type-Options': 'nosniff',
+    ...extraHeaders,
+  };
+  if (corsOrigin) {
+    headers['Access-Control-Allow-Origin'] = corsOrigin;
+    headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+    headers['Access-Control-Allow-Headers'] = 'Content-Type';
+    headers['Vary'] = 'Origin';
+  }
+  res.writeHead(statusCode, headers);
   res.end(body);
 }
 
 /**
- * Create and configure the HTTP server.
+ * Create a Node/Vercel-compatible HTTP request handler.
+ * @param {Object} [customConfig]
+ * @param {Function} [customFetch]
  */
-function createServer() {
+function createRequestHandler(customConfig = config, customFetch = global.fetch) {
   const router = new Router();
-  const rateLimiter = new RateLimiter(config.rateLimit);
+  const rateLimiter = new RateLimiter(customConfig.rateLimit);
 
   // Create route handlers
-  const healthHandler = createHealthRoute(config);
-  const chatHandler = createChatRoute(config, rateLimiter);
+  const healthHandler = createHealthRoute(customConfig);
+  const chatHandler = createChatRoute(customConfig, rateLimiter, customFetch);
 
   // Register routes
   router.get('/health', healthHandler);
   router.post('/chat', chatHandler);
 
-  return http.createServer(async (req, res) => {
-    const startTime = Date.now();
-
+  return async (req, res) => {
     try {
+      const corsOrigin = resolveCorsOrigin(req, customConfig);
+
       // Handle CORS preflight
       if (req.method === 'OPTIONS') {
-        res.writeHead(204, {
-          'Access-Control-Allow-Origin': '*',
-          'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-          'Access-Control-Allow-Headers': 'Content-Type, Origin',
-          'Content-Length': 0,
-        });
+        const headers = { 'Content-Length': 0 };
+        if (corsOrigin) {
+          headers['Access-Control-Allow-Origin'] = corsOrigin;
+          headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+          headers['Access-Control-Allow-Headers'] = 'Content-Type';
+          headers['Vary'] = 'Origin';
+        }
+        res.writeHead(corsOrigin ? 204 : 403, headers);
         res.end();
         return;
       }
 
-      // Parse URL
-      const parsedUrl = url.parse(req.url, true);
+      // Parse URL safely with WHATWG URL API
+      const parsedUrl = new URL(req.url || '/', `http://${req.headers.host || '127.0.0.1'}`);
       const pathname = parsedUrl.pathname;
+      const query = Object.fromEntries(parsedUrl.searchParams.entries());
 
       // Match route
       const match = router.match(req.method, pathname);
@@ -157,21 +207,25 @@ function createServer() {
         sendJson(res, 404, {
           error: 'Not Found',
           message: `Route ${req.method} ${pathname} not found`,
-        });
+        }, corsOrigin);
         return;
       }
 
-      // Parse body for POST requests
+      // Parse body for POST requests (support pre-parsed req.body in serverless runtimes)
       let body = null;
       if (req.method === 'POST') {
-        try {
-          body = await parseBody(req);
-        } catch (err) {
-          sendJson(res, 400, {
-            error: 'Bad Request',
-            message: err.message || 'Invalid request body',
-          });
-          return;
+        if (req.body !== undefined) {
+          body = req.body;
+        } else {
+          try {
+            body = await parseBody(req);
+          } catch (err) {
+            sendJson(res, 400, {
+              error: 'Bad Request',
+              message: err.message || 'Invalid request body',
+            }, corsOrigin);
+            return;
+          }
         }
       }
 
@@ -180,7 +234,7 @@ function createServer() {
         method: req.method,
         url: req.url,
         pathname,
-        query: parsedUrl.query,
+        query,
         headers: req.headers,
         body,
         socket: req.socket,
@@ -188,14 +242,19 @@ function createServer() {
 
       // Build reply object
       const handlerReply = {
+        _statusCode: 200,
+        _headers: {},
         status(code) {
           this._statusCode = code;
           return this;
         },
-        send(data) {
-          sendJson(res, this._statusCode || 200, data);
+        header(name, value) {
+          this._headers[name] = value;
+          return this;
         },
-        _statusCode: 200,
+        send(data) {
+          sendJson(res, this._statusCode || 200, data, corsOrigin, this._headers);
+        },
       };
 
       // Execute handler
@@ -203,7 +262,7 @@ function createServer() {
 
       // If handler didn't already send a response
       if (!res.writableEnded && result) {
-        sendJson(res, handlerReply._statusCode || 200, result);
+        sendJson(res, handlerReply._statusCode || 200, result, corsOrigin, handlerReply._headers);
       }
     } catch (err) {
       console.error('[Server Error]', err);
@@ -214,7 +273,16 @@ function createServer() {
         });
       }
     }
-  });
+  };
+}
+
+/**
+ * Create and configure the HTTP server.
+ * @param {Object} [customConfig]
+ * @param {Function} [customFetch]
+ */
+function createServer(customConfig = config, customFetch = global.fetch) {
+  return http.createServer(createRequestHandler(customConfig, customFetch));
 }
 
 /**
@@ -265,7 +333,7 @@ function start() {
   return server;
 }
 
-module.exports = { createServer, start };
+module.exports = { createRequestHandler, createServer, start, Router };
 
 // Only start if run directly
 if (require.main === module) {

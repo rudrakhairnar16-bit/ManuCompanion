@@ -13,6 +13,7 @@ function createHealthRoute(config) {
       status: 'ok',
       service: 'manu-backend',
       version: '1.0.0',
+      environment: process.env.VERCEL === '1' ? 'vercel' : 'local',
       timestamp: new Date().toISOString(),
       xai: {
         configured: xaiConfigured,

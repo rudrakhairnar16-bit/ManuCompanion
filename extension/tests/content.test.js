@@ -1,121 +1,205 @@
 'use strict';
 
 /**
- * Manu Companion - Content Script Tests
- * These tests verify the emotion states and animation logic
+ * Manu Companion - Extension Component Tests
+ * Directly imports and tests mascot.js, markdown.js, and styles.js.
  */
 
 const { test } = require('node:test');
 const assert = require('node:assert');
+const {
+  EMOTIONS,
+  ANIMATION_STATES,
+  VALID_EMOTION_NAMES,
+  getManuNovaSVG,
+  applyMascotEmotion,
+  parseEmotionFromReply,
+} = require('../components/mascot');
+const {
+  parseMarkdownBlocks,
+  tokenizeInline,
+  highlightCodeTokens,
+  renderMessageContent,
+} = require('../components/markdown');
+const { getManuGlassStyles } = require('../components/styles');
 
-// Test emotion state definitions (mirrored from content.js)
-const EMOTIONS = {
-  idle: { eyeState: 'open', mouthState: 'smile', eyebrowState: 'neutral', bodyState: 'neutral' },
-  happy: { eyeState: 'open', mouthState: 'big-smile', eyebrowState: 'raised', bodyState: 'happy' },
-  excited: { eyeState: 'wide', mouthState: 'open-smile', eyebrowState: 'raised', bodyState: 'excited' },
-  sad: { eyeState: 'sad', mouthState: 'frown', eyebrowState: 'worried', bodyState: 'sad' },
-  angry: { eyeState: 'narrow', mouthState: 'straight', eyebrowState: 'angry', bodyState: 'angry' },
-  surprised: { eyeState: 'wide', mouthState: 'o', eyebrowState: 'raised', bodyState: 'surprised' },
-  curious: { eyeState: 'looking-side', mouthState: 'small-smile', eyebrowState: 'raised', bodyState: 'curious' },
-  thinking: { eyeState: 'looking-up', mouthState: 'straight', eyebrowState: 'raised', bodyState: 'thinking' },
-  sarcastic: { eyeState: 'half-closed', mouthState: 'smirk', eyebrowState: 'one-raised', bodyState: 'sarcastic' },
-  sleepy: { eyeState: 'half-closed', mouthState: 'small-smile', eyebrowState: 'neutral', bodyState: 'sleepy' },
-  shy: { eyeState: 'looking-down', mouthState: 'small-smile', eyebrowState: 'neutral', bodyState: 'shy' },
-  confident: { eyeState: 'confident', mouthState: 'smile', eyebrowState: 'raised', bodyState: 'confident' },
-};
-
-const ANIMATION_STATES = {
-  idle: 'manu-idle',
-  blink: 'manu-blink',
-  eyeTracking: 'manu-eye-tracking',
-  hello: 'manu-hello',
-  thinking: 'manu-thinking',
-  happy: 'manu-happy',
-  excited: 'manu-excited',
-  sad: 'manu-sad',
-  angry: 'manu-angry',
-  surprised: 'manu-surprised',
-  curious: 'manu-curious',
-  sarcastic: 'manu-sarcastic',
-  sleepy: 'manu-sleepy',
-  shy: 'manu-shy',
-  confident: 'manu-confident',
-  speaking: 'manu-speaking',
-  dragging: 'manu-dragging',
-  clicked: 'manu-clicked',
-};
-
-test('EMOTIONS - all 11 emotion states defined', () => {
-  const emotionKeys = Object.keys(EMOTIONS);
-  // 'idle' is not an emotion state, it's a base animation state
-  const emotionOnlyKeys = emotionKeys.filter((k) => k !== 'idle');
-  assert.strictEqual(emotionOnlyKeys.length, 11, 'Should have exactly 11 emotion states');
-});
-
-test('EMOTIONS - required emotions present', () => {
-  const required = ['happy', 'excited', 'sad', 'angry', 'surprised', 'curious', 'thinking', 'sarcastic', 'sleepy', 'shy', 'confident'];
-  required.forEach((emotion) => {
-    assert.ok(EMOTIONS[emotion], `${emotion} emotion should be defined`);
+function createMockDocument() {
+  const makeNode = (tagName) => ({
+    tagName,
+    className: '',
+    textContent: '',
+    children: [],
+    style: {},
+    attributes: {},
+    listeners: {},
+    classList: {
+      add() {},
+      remove() {},
+    },
+    appendChild(child) {
+      this.children.push(child);
+      return child;
+    },
+    setAttribute(k, v) {
+      this.attributes[k] = String(v);
+    },
+    addEventListener(evt, fn) {
+      this.listeners[evt] = fn;
+    },
   });
-});
 
-test('EMOTIONS - each emotion has required properties', () => {
-  Object.values(EMOTIONS).forEach((emotion) => {
-    assert.ok(emotion.eyeState, 'eyeState should be defined');
-    assert.ok(emotion.mouthState, 'mouthState should be defined');
-    assert.ok(emotion.eyebrowState, 'eyebrowState should be defined');
-    assert.ok(emotion.bodyState, 'bodyState should be defined');
-  });
-});
+  return {
+    createElement: makeNode,
+    createTextNode(text) {
+      return { nodeType: 3, textContent: String(text) };
+    },
+  };
+}
 
-test('ANIMATION_STATES - all states mapped', () => {
-  const emotionKeys = Object.keys(EMOTIONS);
-  emotionKeys.forEach((emotion) => {
-    assert.ok(ANIMATION_STATES[emotion], `Animation state for ${emotion} should be mapped`);
-  });
-});
-
-test('ANIMATION_STATES - includes special states', () => {
-  const specialStates = ['idle', 'blink', 'speaking', 'dragging', 'clicked', 'eyeTracking', 'hello'];
-  specialStates.forEach((state) => {
-    assert.ok(ANIMATION_STATES[state], `${state} animation state should exist`);
-  });
-});
-
-test('getRandomInt - returns value within range', () => {
-  function getRandomInt(min, max) {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
-  }
-
-  for (let i = 0; i < 100; i++) {
-    const val = getRandomInt(5, 10);
-    assert.ok(val >= 5 && val <= 10, `Value ${val} should be between 5 and 10`);
-  }
-});
-
-test('escapeHtml - escapes HTML entities', () => {
-  function escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
-  }
-
-  // Note: document may not be available in Node test environment
-  // This is a basic check that the function exists conceptually
-  assert.ok(typeof escapeHtml === 'function', 'escapeHtml should be a function');
-});
-
-test('11 emotions match requirements', () => {
-  const requiredEmotions = [
-    'Happy', 'Excited', 'Sad', 'Angry', 'Surprised',
-    'Curious', 'Thinking', 'Sarcastic', 'Sleepy', 'Shy', 'Confident'
+test('EMOTIONS - all 11 emotion states plus idle are defined', () => {
+  assert.strictEqual(VALID_EMOTION_NAMES.length, 11);
+  const required = [
+    'happy', 'excited', 'sad', 'angry', 'surprised',
+    'curious', 'thinking', 'sarcastic', 'sleepy', 'shy', 'confident',
   ];
-
-  const emotionKeys = Object.keys(EMOTIONS);
-  requiredEmotions.forEach((required) => {
-    const found = emotionKeys.some((key) =>
-      key.toLowerCase() === required.toLowerCase()
-    );
-    assert.ok(found, `Required emotion "${required}" not found in EMOTIONS`);
+  required.forEach((name) => {
+    assert.ok(EMOTIONS[name], `${name} emotion should be defined`);
+    assert.ok(ANIMATION_STATES[name], `${name} animation state should be mapped`);
+    assert.ok(EMOTIONS[name].browLeft && EMOTIONS[name].browRight && EMOTIONS[name].mouth);
   });
+});
+
+test('getManuNovaSVG - renders Manu Nova arms, legs, visor, crest, eyes, and mouth with unique IDs', () => {
+  const floatSvg = getManuNovaSVG('float');
+  const headerSvg = getManuNovaSVG('header');
+  assert.ok(floatSvg.includes('manu-crest-float'));
+  assert.ok(headerSvg.includes('manu-crest-header'));
+  assert.ok(floatSvg.includes('class="manu-arm-left"'));
+  assert.ok(floatSvg.includes('class="manu-arm-right"'));
+  assert.ok(floatSvg.includes('class="manu-leg-left"'));
+  assert.ok(floatSvg.includes('class="manu-leg-right"'));
+  assert.ok(floatSvg.includes('class="manu-brow-left"'));
+  assert.ok(floatSvg.includes('class="manu-mouth"'));
+  assert.ok(floatSvg.includes('class="manu-visor-code"'));
+});
+
+test('applyMascotEmotion - updates SVG elements, arms, legs, and arc eyes across all mounted mascots', () => {
+  const makeMockEl = () => ({
+    attrs: {},
+    style: {},
+    setAttribute(k, v) {
+      this.attrs[k] = v;
+    },
+  });
+
+  const collections = {
+    '.manu-brow-left': [makeMockEl()],
+    '.manu-brow-right': [makeMockEl()],
+    '.manu-mouth': [makeMockEl()],
+    '.manu-cheek': [makeMockEl()],
+    '.manu-visor-code': [makeMockEl()],
+    '.manu-aura': [makeMockEl()],
+    '.manu-arm-left': [makeMockEl()],
+    '.manu-arm-right': [makeMockEl()],
+    '.manu-leg-left': [makeMockEl()],
+    '.manu-leg-right': [makeMockEl()],
+    '.manu-eye-core': [makeMockEl()],
+    '.manu-eye-halo': [makeMockEl()],
+    '.manu-eye-open': [makeMockEl()],
+    '.manu-eye-arc': [makeMockEl()],
+    '.manu-eye-lid': [makeMockEl()],
+  };
+
+  const mockShadow = {
+    querySelectorAll: (sel) => collections[sel] || [],
+  };
+
+  applyMascotEmotion(mockShadow, 'thinking');
+  assert.strictEqual(collections['.manu-visor-code'][0].attrs.opacity, '1');
+  assert.strictEqual(collections['.manu-mouth'][0].attrs.d, EMOTIONS.thinking.mouth);
+  assert.strictEqual(collections['.manu-arm-right'][0].attrs.transform, EMOTIONS.thinking.armRight);
+
+  applyMascotEmotion(mockShadow, 'happy');
+  assert.strictEqual(collections['.manu-eye-open'][0].attrs.opacity, '0');
+  assert.strictEqual(collections['.manu-eye-arc'][0].attrs.opacity, '1');
+  assert.strictEqual(collections['.manu-arm-left'][0].attrs.transform, EMOTIONS.happy.armLeft);
+  assert.strictEqual(collections['.manu-leg-left'][0].attrs.transform, EMOTIONS.happy.legLeft);
+});
+
+test('parseEmotionFromReply - extracts valid tag or infers coding/question mood', () => {
+  assert.deepStrictEqual(
+    parseEmotionFromReply('[EMOTION:sarcastic] Oh, another missing semicolon.'),
+    { emotion: 'sarcastic', text: 'Oh, another missing semicolon.' }
+  );
+  assert.deepStrictEqual(
+    parseEmotionFromReply('[EMOTION:unknown] Hello!'),
+    { emotion: 'happy', text: 'Hello!' }
+  );
+  assert.deepStrictEqual(
+    parseEmotionFromReply('Try this:\n```js\nconst x = 1;\n```'),
+    { emotion: 'confident', text: 'Try this:\n```js\nconst x = 1;\n```' }
+  );
+  assert.deepStrictEqual(
+    parseEmotionFromReply('Want me to refactor that?'),
+    { emotion: 'curious', text: 'Want me to refactor that?' }
+  );
+});
+
+test('markdown - parses fenced code blocks and tokenizes inline markdown', () => {
+  const blocks = parseMarkdownBlocks('Here is **bold** and `code`:\n```js\nconst a = 42;\n```\nDone.');
+  assert.strictEqual(blocks.length, 3);
+  assert.strictEqual(blocks[0].type, 'text');
+  assert.strictEqual(blocks[1].type, 'code');
+  assert.strictEqual(blocks[1].lang, 'js');
+  assert.strictEqual(blocks[1].content, 'const a = 42;');
+  assert.strictEqual(blocks[2].type, 'text');
+
+  const inline = tokenizeInline('Use `const` for **safety**');
+  assert.deepStrictEqual(inline, [
+    { type: 'text', value: 'Use ' },
+    { type: 'code', value: 'const' },
+    { type: 'text', value: ' for ' },
+    { type: 'bold', value: 'safety' },
+  ]);
+});
+
+test('markdown - highlights code keywords, strings, comments, and numbers', () => {
+  const tokens = highlightCodeTokens('const n = "hi" // note\n42');
+  assert.ok(tokens.some((t) => t.type === 'keyword' && t.value === 'const'));
+  assert.ok(tokens.some((t) => t.type === 'string' && t.value === '"hi"'));
+  assert.ok(tokens.some((t) => t.type === 'comment' && t.value === '// note'));
+  assert.ok(tokens.some((t) => t.type === 'number' && t.value === '42'));
+});
+
+test('markdown - renderMessageContent creates safe DOM nodes without executing HTML tags', () => {
+  const doc = createMockDocument();
+  const root = doc.createElement('div');
+  renderMessageContent(root, '<script>alert(1)</script>\n```py\nprint("ok")\n```', doc);
+
+  assert.strictEqual(root.children[0].tagName, 'p');
+  assert.strictEqual(root.children[0].children[0].textContent, '<script>alert(1)</script>');
+  assert.strictEqual(root.children[1].className, 'manu-code-block');
+  assert.strictEqual(root.children[1].children[0].children[0].textContent, 'py');
+  assert.strictEqual(root.children[1].children[0].children[1].textContent, 'Copy');
+});
+
+test('styles - includes Apple Liquid Glass rules, light/dark themes, and reduced motion', () => {
+  const css = getManuGlassStyles();
+  assert.ok(css.includes('backdrop-filter: blur(28px)'));
+  assert.ok(css.includes(':host([data-theme="light"])'));
+  assert.ok(css.includes('@media (prefers-reduced-motion: reduce)'));
+  assert.ok(css.includes('.manu-code-block'));
+});
+
+test('content script & manifest - CWS compliance and no restricted openOptionsPage call', () => {
+  const fs = require('fs');
+  const path = require('path');
+  const contentSource = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
+  assert.strictEqual(contentSource.includes('openOptionsPage'), false);
+  assert.ok(contentSource.includes("type: 'OPEN_SETTINGS'"));
+
+  const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
+  assert.strictEqual(manifest.manifest_version, 3);
+  assert.deepStrictEqual(manifest.permissions, ['storage']);
+  assert.deepStrictEqual(manifest.host_permissions, ['https://manu-companion-backend.vercel.app/*']);
 });

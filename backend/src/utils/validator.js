@@ -8,20 +8,25 @@
 const MAX_MESSAGE_SIZE = 2000;
 const MAX_CONTEXT_MESSAGES = 20;
 const ALLOWED_ROLES = ['user', 'assistant', 'system'];
+const CLIENT_ALLOWED_ROLES = ['user', 'assistant'];
+const MODEL_NAME_REGEX = /^[a-zA-Z0-9._:/-]{1,80}$/;
 
 /**
  * Validate and sanitize a chat message.
  * Returns { valid: true, message: {...} } or { valid: false, error: '...' }
  */
-function validateMessage(message) {
+function validateMessage(message, options = {}) {
+  const maxMessageSize = options.maxMessageSize || MAX_MESSAGE_SIZE;
+  const allowedRoles = options.allowedRoles || ALLOWED_ROLES;
+
   if (!message || typeof message !== 'object') {
     return { valid: false, error: 'Message must be an object' };
   }
 
-  if (!message.role || !ALLOWED_ROLES.includes(message.role)) {
+  if (!message.role || !allowedRoles.includes(message.role)) {
     return {
       valid: false,
-      error: `Invalid role. Must be one of: ${ALLOWED_ROLES.join(', ')}`,
+      error: `Invalid role. Must be one of: ${allowedRoles.join(', ')}`,
     };
   }
 
@@ -34,14 +39,13 @@ function validateMessage(message) {
     return { valid: false, error: 'Message content cannot be empty' };
   }
 
-  if (content.length > MAX_MESSAGE_SIZE) {
+  if (content.length > maxMessageSize) {
     return {
       valid: false,
-      error: `Message content exceeds ${MAX_MESSAGE_SIZE} character limit`,
+      error: `Message content exceeds ${maxMessageSize} character limit`,
     };
   }
 
-  // Strip potentially dangerous content
   const sanitizedContent = sanitizeString(content);
 
   return {
@@ -56,7 +60,12 @@ function validateMessage(message) {
 /**
  * Validate an array of conversation messages.
  */
-function validateMessages(messages) {
+function validateMessages(messages, options = {}) {
+  const maxContextMessages = options.maxContextMessages || MAX_CONTEXT_MESSAGES;
+  const maxMessageSize = options.maxMessageSize || MAX_MESSAGE_SIZE;
+  const allowSystemRole = options.allowSystemRole !== false;
+  const allowedRoles = allowSystemRole ? ALLOWED_ROLES : CLIENT_ALLOWED_ROLES;
+
   if (!Array.isArray(messages)) {
     return { valid: false, error: 'Messages must be an array' };
   }
@@ -65,16 +74,16 @@ function validateMessages(messages) {
     return { valid: false, error: 'Messages array cannot be empty' };
   }
 
-  if (messages.length > MAX_CONTEXT_MESSAGES) {
+  if (messages.length > maxContextMessages) {
     return {
       valid: false,
-      error: `Maximum ${MAX_CONTEXT_MESSAGES} context messages allowed`,
+      error: `Maximum ${maxContextMessages} context messages allowed`,
     };
   }
 
   const validated = [];
   for (const msg of messages) {
-    const result = validateMessage(msg);
+    const result = validateMessage(msg, { maxMessageSize, allowedRoles });
     if (!result.valid) {
       return { valid: false, error: result.error };
     }
@@ -84,15 +93,22 @@ function validateMessages(messages) {
   return { valid: true, messages: validated };
 }
 
+const CHROME_EXTENSION_ORIGIN_REGEX = /^chrome-extension:\/\/[a-p]{32}$/;
+
 /**
- * Validate the extension origin for security.
+ * Validate the extension origin strictly against ALLOWED_ORIGINS
+ * (or valid 32-char Chrome/Brave extension IDs when allowChromeExtensionOrigins is true).
  */
-function validateOrigin(origin, allowedOrigins, allowAnyOrigin = false) {
+function validateOrigin(origin, allowedOrigins, allowAnyOrigin = false, allowChromeExtensionOrigins = false) {
   if (!origin) {
     return { valid: false, error: 'Missing origin header' };
   }
 
   if (allowAnyOrigin) {
+    return { valid: true };
+  }
+
+  if (allowChromeExtensionOrigins && CHROME_EXTENSION_ORIGIN_REGEX.test(origin)) {
     return { valid: true };
   }
 
@@ -104,12 +120,27 @@ function validateOrigin(origin, allowedOrigins, allowAnyOrigin = false) {
     return { valid: true };
   }
 
-  // Check if origin matches chrome-extension pattern
-  if (origin.startsWith('chrome-extension://') && allowedOrigins.some((o) => o.startsWith('chrome-extension://'))) {
-    return { valid: true };
+  return { valid: false, error: 'Origin not allowed' };
+}
+
+/**
+ * Validate an optional model override string.
+ */
+function validateModel(model, fallbackModel) {
+  if (model === undefined || model === null || model === '') {
+    return { valid: true, model: fallbackModel };
   }
 
-  return { valid: false, error: 'Origin not allowed' };
+  if (typeof model !== 'string') {
+    return { valid: false, error: 'Model must be a string' };
+  }
+
+  const trimmed = model.trim();
+  if (!MODEL_NAME_REGEX.test(trimmed)) {
+    return { valid: false, error: 'Invalid model identifier' };
+  }
+
+  return { valid: true, model: trimmed };
 }
 
 /**
@@ -143,9 +174,11 @@ module.exports = {
   validateMessage,
   validateMessages,
   validateOrigin,
+  validateModel,
   sanitizeString,
   validateApiKey,
   ALLOWED_ROLES,
+  CLIENT_ALLOWED_ROLES,
   MAX_MESSAGE_SIZE,
   MAX_CONTEXT_MESSAGES,
 };

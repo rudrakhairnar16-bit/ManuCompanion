@@ -2,13 +2,18 @@
 
 /**
  * Manu Companion Background Service Worker
- * Manages extension lifecycle, settings, and message routing.
+ * Manages extension lifecycle, settings, and secure backend API proxying.
  */
+
+const PRODUCTION_BACKEND_URL = 'https://manu-companion-backend.vercel.app';
+const LEGACY_LOCAL_URL = 'http://127.0.0.1:8787';
 
 const EXTENSION_ID = chrome.runtime.id;
 const DEFAULT_SETTINGS = {
-  backendUrl: 'http://127.0.0.1:8787',
-  xaiModel: 'grok-beta',
+  enabled: true,
+  disabledSites: [],
+  backendUrl: PRODUCTION_BACKEND_URL,
+  xaiModel: '',
   avatarPosition: { x: null, y: null },
   avatarSize: 80,
   volume: 0.7,
@@ -18,96 +23,211 @@ const DEFAULT_SETTINGS = {
   theme: 'auto', // auto, light, dark
 };
 
+function normalizeBackendUrl(rawUrl) {
+  const value = String(rawUrl || DEFAULT_SETTINGS.backendUrl).trim().replace(/\/+$/, '');
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      return parsed.origin;
+    }
+  } catch (_err) {
+    // Fallback below
+  }
+  return DEFAULT_SETTINGS.backendUrl;
+}
+
+async function getMergedSettings() {
+  const result = await chrome.storage.local.get(['settings', 'migratedVercelV1']);
+  const merged = { ...DEFAULT_SETTINGS, ...(result.settings || {}) };
+  if (!Array.isArray(merged.disabledSites)) {
+    merged.disabledSites = [];
+  }
+
+  // Ensure existing installations migrate once from old local default to Vercel
+  if (!result.migratedVercelV1) {
+    if (!merged.backendUrl || merged.backendUrl === LEGACY_LOCAL_URL) {
+      merged.backendUrl = PRODUCTION_BACKEND_URL;
+    }
+    if (merged.xaiModel === 'grok-beta') {
+      merged.xaiModel = '';
+    }
+    await chrome.storage.local.set({ settings: merged, migratedVercelV1: true });
+  }
+
+  return merged;
+}
+
+async function fetchWithTimeout(url, options, timeoutMs) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
+
 /**
  * Initialize default settings on install.
  */
 chrome.runtime.onInstalled.addListener(async (details) => {
-  console.log(`[Manu] Extension installed: ${details.reason}`);
-
   if (details.reason === 'install') {
-    await chrome.storage.local.set({ settings: DEFAULT_SETTINGS });
-    await chrome.storage.local.set({ conversationHistory: [] });
-    await chrome.storage.local.set({ isFirstVisit: true });
-    console.log('[Manu] Default settings initialized');
-  }
-
-  if (details.reason === 'update') {
-    console.log('[Manu] Extension updated');
+    await chrome.storage.local.set({
+      settings: DEFAULT_SETTINGS,
+      conversationHistory: [],
+      isFirstVisit: true,
+      migratedVercelV1: true,
+    });
+  } else if (details.reason === 'update') {
+    await getMergedSettings();
   }
 });
 
 /**
  * Handle messages from content scripts and popup.
  */
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  const { type, data } = message;
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  const { type, data } = message || {};
 
-  switch (type) {
-    case 'GET_SETTINGS':
-      chrome.storage.local.get(['settings'], (result) => {
-        sendResponse({ success: true, settings: result.settings || DEFAULT_SETTINGS });
-      });
-      return true; // Keep channel open for async response
+  (async () => {
+    switch (type) {
+      case 'GET_SETTINGS': {
+        const settings = await getMergedSettings();
+        sendResponse({ success: true, settings });
+        break;
+      }
 
-    case 'UPDATE_SETTINGS':
-      chrome.storage.local.get(['settings'], (result) => {
-        const current = result.settings || DEFAULT_SETTINGS;
-        const updated = { ...current, ...data };
-        chrome.storage.local.set({ settings: updated }, () => {
-          sendResponse({ success: true, settings: updated });
+      case 'UPDATE_SETTINGS': {
+        const current = await getMergedSettings();
+        const updated = { ...current, ...(data || {}) };
+        await chrome.storage.local.set({ settings: updated });
+        sendResponse({ success: true, settings: updated });
+        break;
+      }
+
+      case 'GET_CONVERSATION_HISTORY': {
+        const result = await chrome.storage.local.get(['conversationHistory']);
+        sendResponse({
+          success: true,
+          history: Array.isArray(result.conversationHistory) ? result.conversationHistory : [],
         });
-      });
-      return true;
+        break;
+      }
 
-    case 'GET_CONVERSATION_HISTORY':
-      chrome.storage.local.get(['conversationHistory'], (result) => {
-        sendResponse({ success: true, history: result.conversationHistory || [] });
-      });
-      return true;
-
-    case 'SAVE_CONVERSATION_HISTORY':
-      chrome.storage.local.set({ conversationHistory: data }, () => {
+      case 'SAVE_CONVERSATION_HISTORY': {
+        const safeHistory = Array.isArray(data) ? data.slice(-40) : [];
+        await chrome.storage.local.set({ conversationHistory: safeHistory });
         sendResponse({ success: true });
-      });
-      return true;
+        break;
+      }
 
-    case 'CLEAR_CONVERSATION_HISTORY':
-      chrome.storage.local.set({ conversationHistory: [] }, () => {
+      case 'CLEAR_CONVERSATION_HISTORY': {
+        await chrome.storage.local.set({ conversationHistory: [] });
         sendResponse({ success: true });
-      });
-      return true;
+        break;
+      }
 
-    case 'GET_EXTENSION_ID':
-      sendResponse({ success: true, extensionId: EXTENSION_ID });
-      return true;
+      case 'GET_EXTENSION_ID': {
+        sendResponse({ success: true, extensionId: EXTENSION_ID });
+        break;
+      }
 
-    case 'SAVE_AVATAR_POSITION':
-      chrome.storage.local.get(['settings'], (result) => {
-        const current = result.settings || DEFAULT_SETTINGS;
+      case 'OPEN_SETTINGS': {
+        await chrome.runtime.openOptionsPage();
+        sendResponse({ success: true });
+        break;
+      }
+
+      case 'SAVE_AVATAR_POSITION': {
+        const current = await getMergedSettings();
         current.avatarPosition = data;
-        chrome.storage.local.set({ settings: current }, () => {
-          sendResponse({ success: true });
-        });
-      });
-      return true;
+        await chrome.storage.local.set({ settings: current });
+        sendResponse({ success: true });
+        break;
+      }
 
-    default:
-      sendResponse({ success: false, error: 'Unknown message type' });
-      return false;
-  }
+      case 'CHECK_HEALTH': {
+        const settings = await getMergedSettings();
+        const backendUrl = normalizeBackendUrl(settings.backendUrl);
+        try {
+          const res = await fetchWithTimeout(`${backendUrl}/health`, { method: 'GET' }, 3500);
+          if (!res.ok) {
+            sendResponse({ success: false, status: res.status, backendUrl, error: `HTTP ${res.status}` });
+            return;
+          }
+          const payload = await res.json();
+          sendResponse({ success: true, data: payload, backendUrl });
+        } catch (err) {
+          sendResponse({
+            success: false,
+            backendUrl,
+            error: err.name === 'AbortError' ? 'Health check timed out' : err.message,
+          });
+        }
+        break;
+      }
+
+      case 'CHAT_REQUEST': {
+        const settings = await getMergedSettings();
+        const backendUrl = normalizeBackendUrl(settings.backendUrl);
+        const payload = {
+          messages: Array.isArray(data?.messages) ? data.messages : [],
+          temperature: typeof data?.temperature === 'number' ? data.temperature : 0.7,
+        };
+        const chosenModel = (data?.model || settings.xaiModel || '').trim();
+        if (chosenModel) {
+          payload.model = chosenModel;
+        }
+
+        try {
+          const res = await fetchWithTimeout(
+            `${backendUrl}/chat`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            },
+            32000
+          );
+
+          let json = null;
+          try {
+            json = await res.json();
+          } catch (_e) {
+            json = null;
+          }
+
+          if (!res.ok) {
+            sendResponse({
+              success: false,
+              status: res.status,
+              error: json?.message || `Server responded with ${res.status}`,
+            });
+            return;
+          }
+
+          sendResponse({ success: true, data: json });
+        } catch (err) {
+          sendResponse({
+            success: false,
+            error: err.name === 'AbortError'
+              ? 'Request timed out. Please try again.'
+              : 'Could not reach backend. Make sure the backend server is running.',
+          });
+        }
+        break;
+      }
+
+      default:
+        sendResponse({ success: false, error: 'Unknown message type' });
+    }
+  })().catch((err) => {
+    sendResponse({ success: false, error: err?.message || 'Internal extension error' });
+  });
+
+  return true;
 });
 
-/**
- * Handle extension icon click - open popup or toggle chat.
- */
-chrome.action.onClicked.addListener((tab) => {
-  // Open popup (handled by default_popup in manifest)
-  console.log('[Manu] Extension icon clicked');
-});
-
-/**
- * Log errors from content scripts.
- */
-chrome.runtime.onMessageExternal.addListener((message, sender, sendResponse) => {
+chrome.runtime.onMessageExternal.addListener((_message, _sender, sendResponse) => {
   sendResponse({ success: false, error: 'External messages not supported' });
 });

@@ -26,7 +26,7 @@ npm test
 
 # Extension tests
 cd extension
-node --test tests/
+node --test tests/content.test.js
 ```
 
 ### 5. Commit Your Changes

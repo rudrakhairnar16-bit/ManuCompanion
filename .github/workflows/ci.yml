@@ -34,7 +34,7 @@ jobs:
           node-version: '20'
 
       - name: Run extension tests
-        run: cd extension && node --test tests/
+        run: cd extension && node --test tests/content.test.js
 
   lint:
     runs-on: ubuntu-latest
@@ -50,7 +50,7 @@ jobs:
         run: npm install -g eslint markdownlint-cli
 
       - name: Lint JavaScript files
-        run: npx eslint extension/ backend/ --ext .js
+        run: npx eslint extension/ backend/
 
       - name: Lint Markdown files
         run: npx markdownlint '**/*.md' --ignore node_modules --ignore .git

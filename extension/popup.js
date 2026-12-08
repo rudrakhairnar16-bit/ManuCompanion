@@ -5,59 +5,132 @@
  */
 
 const backendStatusEl = document.getElementById('backend-status');
+const modelNameEl = document.getElementById('model-name');
 const extensionIdEl = document.getElementById('extension-id');
 const openSettingsBtn = document.getElementById('open-settings');
 const openChatBtn = document.getElementById('open-chat');
+const toggleSiteBtn = document.getElementById('toggle-site');
+const toggleEnabledInput = document.getElementById('toggle-enabled');
+const powerStateLabel = document.getElementById('power-state-label');
+const popupHintEl = document.getElementById('popup-hint');
 
-// Get extension ID
-chrome.runtime.sendMessage(
-  { type: 'GET_EXTENSION_ID' },
-  (response) => {
-    if (response && response.success) {
-      extensionIdEl.textContent = response.extensionId;
-    }
-  }
-);
+let currentHostname = null;
+let currentSettings = {};
 
-// Check backend health
-async function checkBackend() {
-  try {
-    const response = await fetch('http://127.0.0.1:8787/health', {
-      method: 'GET',
-      timeout: 3000,
-    });
-    if (response.ok) {
-      const data = await response.json();
-      backendStatusEl.textContent = data.xai.configured ? 'Online (AI Configured)' : 'Online (AI Not Configured)';
-      backendStatusEl.className = 'status-value ' + (data.xai.configured ? 'ok' : 'warn');
-    } else {
-      backendStatusEl.textContent = 'Online (Error)';
-      backendStatusEl.className = 'status-value warn';
-    }
-  } catch (err) {
-    backendStatusEl.textContent = 'Offline';
-    backendStatusEl.className = 'status-value error';
-    console.error('[Manu Popup] Backend check failed:', err);
+function updatePowerUI() {
+  const isEnabled = currentSettings.enabled !== false;
+  toggleEnabledInput.checked = isEnabled;
+  powerStateLabel.textContent = isEnabled ? 'Active on webpages' : 'Paused (Turned off)';
+
+  const disabledSites = Array.isArray(currentSettings.disabledSites) ? currentSettings.disabledSites : [];
+  if (currentHostname) {
+    const siteHidden = disabledSites.includes(currentHostname);
+    toggleSiteBtn.textContent = siteHidden
+      ? `Show on ${currentHostname}`
+      : `Hide on ${currentHostname}`;
+    toggleSiteBtn.disabled = false;
+  } else {
+    toggleSiteBtn.textContent = 'Unavailable on this page';
+    toggleSiteBtn.disabled = true;
   }
 }
 
-checkBackend();
+chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+  const activeUrl = tabs?.[0]?.url || '';
+  try {
+    const parsed = new URL(activeUrl);
+    if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+      currentHostname = parsed.hostname;
+    }
+  } catch (_err) {
+    currentHostname = null;
+  }
+  updatePowerUI();
+});
 
-// Open settings page
+chrome.runtime.sendMessage({ type: 'GET_EXTENSION_ID' }, (response) => {
+  if (response && response.success) {
+    extensionIdEl.textContent = response.extensionId;
+  }
+});
+
+chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, (response) => {
+  if (response && response.success) {
+    currentSettings = response.settings || {};
+    modelNameEl.textContent = currentSettings.xaiModel || 'Backend Default';
+    updatePowerUI();
+  }
+});
+
+chrome.runtime.sendMessage({ type: 'CHECK_HEALTH' }, (response) => {
+  if (chrome.runtime.lastError || !response) {
+    backendStatusEl.textContent = 'Offline';
+    backendStatusEl.className = 'status-value error';
+    return;
+  }
+
+  if (response.success) {
+    const configured = Boolean(response.data?.xai?.configured);
+    if (!modelNameEl.textContent || modelNameEl.textContent === 'Backend Default' || modelNameEl.textContent === '...') {
+      modelNameEl.textContent = response.data?.xai?.model || 'Auto';
+    }
+    backendStatusEl.textContent = configured ? 'Online (Ready)' : 'Online (No API Key)';
+    backendStatusEl.className = 'status-value ' + (configured ? 'ok' : 'warn');
+  } else {
+    backendStatusEl.textContent = response.status ? `Error (${response.status})` : 'Offline';
+    backendStatusEl.className = 'status-value error';
+  }
+});
+
+toggleEnabledInput.addEventListener('change', () => {
+  const nextEnabled = toggleEnabledInput.checked;
+  chrome.runtime.sendMessage(
+    { type: 'UPDATE_SETTINGS', data: { enabled: nextEnabled } },
+    (res) => {
+      if (res && res.success) {
+        currentSettings = res.settings;
+        updatePowerUI();
+      }
+    }
+  );
+});
+
+toggleSiteBtn.addEventListener('click', () => {
+  if (!currentHostname) return;
+  const disabledSites = Array.isArray(currentSettings.disabledSites)
+    ? [...currentSettings.disabledSites]
+    : [];
+  const idx = disabledSites.indexOf(currentHostname);
+  if (idx === -1) {
+    disabledSites.push(currentHostname);
+  } else {
+    disabledSites.splice(idx, 1);
+  }
+
+  chrome.runtime.sendMessage(
+    { type: 'UPDATE_SETTINGS', data: { disabledSites } },
+    (res) => {
+      if (res && res.success) {
+        currentSettings = res.settings;
+        updatePowerUI();
+      }
+    }
+  );
+});
+
 openSettingsBtn.addEventListener('click', () => {
   chrome.runtime.openOptionsPage();
 });
 
-// Open chat - send message to content script
 openChatBtn.addEventListener('click', () => {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    if (tabs[0]) {
-      chrome.tabs.sendMessage(tabs[0].id, { type: 'TOGGLE_CHAT' }, (response) => {
-        if (chrome.runtime.lastError) {
-          console.error('[Manu Popup] Could not toggle chat:', chrome.runtime.lastError);
-        }
-      });
-    }
+    if (!tabs[0]) return;
+    chrome.tabs.sendMessage(tabs[0].id, { type: 'TOGGLE_CHAT' }, (res) => {
+      if (chrome.runtime.lastError || !res?.success) {
+        popupHintEl.textContent = res?.error || 'Refresh this http/https page or enable Manu first.';
+        return;
+      }
+      window.close();
+    });
   });
-  window.close();
 });

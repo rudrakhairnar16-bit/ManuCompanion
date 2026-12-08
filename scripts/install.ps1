@@ -7,7 +7,8 @@ Write-Host "========================================" -ForegroundColor Cyan
 Write-Host "  Manu Companion - Setup Script" -ForegroundColor Cyan
 Write-Host "========================================" -ForegroundColor Cyan
 
-$projectRoot = Split-Path -Parent $MyInvocation.MyCommand.Definition
+$scriptsDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
+$projectRoot = Split-Path -Parent $scriptsDir
 $backendDir = Join-Path $projectRoot "backend"
 $extensionDir = Join-Path $projectRoot "extension"
 
@@ -22,8 +23,8 @@ Write-Host "Node.js version: $nodeVersion" -ForegroundColor Green
 
 # Step 2: Setup Backend
 Write-Host "`n[2/5] Setting up backend..." -ForegroundColor Yellow
-if (-not (Test-Path Join-Path $backendDir ".env")) {
-    if (Test-Path Join-Path $backendDir ".env.example")) {
+if (-not (Test-Path (Join-Path $backendDir ".env"))) {
+    if (Test-Path (Join-Path $backendDir ".env.example")) {
         Copy-Item (Join-Path $backendDir ".env.example") (Join-Path $backendDir ".env")
         Write-Host "Created backend/.env from template" -ForegroundColor Green
         Write-Host "IMPORTANT: Edit backend/.env and set your XAI_API_KEY!" -ForegroundColor Red

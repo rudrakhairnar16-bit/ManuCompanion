@@ -3,197 +3,119 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Manu Settings</title>
+  <title>Manu Nova Settings</title>
   <style>
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
+    * { margin: 0; padding: 0; box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #0f172a;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, sans-serif;
+      background: radial-gradient(circle at top left, rgba(124, 58, 237, 0.22), transparent 50%),
+                  radial-gradient(circle at bottom right, rgba(6, 182, 212, 0.18), transparent 50%),
+                  #0b0f1a;
       color: #f8fafc;
-      max-width: 600px;
+      max-width: 640px;
       margin: 0 auto;
-      padding: 30px;
+      padding: 32px 24px;
       line-height: 1.6;
     }
-
     .header {
-      margin-bottom: 30px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 26px;
     }
-
+    .header img {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+    }
     .logo {
-      font-size: 36px;
+      font-size: 28px;
       font-weight: 800;
-      background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #e0f2fe 0%, #818cf8 50%, #22d3ee 100%);
       -webkit-background-clip: text;
       -webkit-text-fill-color: transparent;
     }
-
-    .tagline {
-      font-size: 14px;
-      color: #94a3b8;
-      font-style: italic;
-      margin-top: 4px;
-    }
-
+    .tagline { font-size: 13px; color: #94a3b8; }
     .card {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 16px;
-      padding: 24px;
-      margin-bottom: 24px;
+      background: rgba(255, 255, 255, 0.06);
+      backdrop-filter: blur(24px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 22px;
+      padding: 22px;
+      margin-bottom: 20px;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
     }
-
-    .card h3 {
-      color: #818cf8;
-      margin-bottom: 16px;
-      font-size: 18px;
-      font-weight: 700;
-    }
-
-    .form-group {
-      margin-bottom: 16px;
-    }
-
-    .form-group label {
-      display: block;
-      margin-bottom: 6px;
-      font-size: 14px;
-      font-weight: 600;
-      color: #cbd5e1;
-    }
-
-    .form-group input,
-    .form-group select {
+    .card h3 { color: #22d3ee; margin-bottom: 14px; font-size: 16px; font-weight: 700; }
+    .form-group { margin-bottom: 14px; }
+    .form-group label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #cbd5e1; }
+    .form-group input, .form-group select {
       width: 100%;
       padding: 10px 14px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      border-radius: 8px;
+      background: rgba(8, 11, 20, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
       color: #f8fafc;
       font-size: 14px;
     }
-
-    .form-group input:focus,
-    .form-group select:focus {
+    .form-group input:focus, .form-group select:focus {
       outline: none;
-      border-color: #4f46e5;
-      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+      border-color: #22d3ee;
+      box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.18);
     }
-
-    .form-group small {
-      color: #94a3b8;
-      font-size: 12px;
-      margin-top: 4px;
-      display: block;
-    }
-
-    .checkbox-group {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-
-    .checkbox-group input[type="checkbox"] {
-      width: auto;
-      margin-top: 2px;
-    }
-
-    .checkbox-group label {
-      margin-bottom: 0;
-      cursor: pointer;
-    }
-
+    .form-group small { color: #94a3b8; font-size: 12px; margin-top: 4px; display: block; }
+    .checkbox-group { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .checkbox-group label { font-size: 13.5px; cursor: pointer; }
     button.save {
-      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
-      color: white;
+      background: linear-gradient(135deg, #7c3aed 0%, #06b6d4 100%);
+      color: #ffffff;
       border: none;
-      padding: 12px 24px;
-      border-radius: 8px;
+      padding: 13px 24px;
+      border-radius: 14px;
       font-size: 15px;
       font-weight: 700;
       cursor: pointer;
       width: 100%;
-      transition: all 0.2s ease;
+      box-shadow: 0 10px 28px rgba(124, 58, 237, 0.35);
     }
-
-    button.save:hover {
-      filter: brightness(1.1);
-      transform: translateY(-1px);
-    }
-
-    button.save:active {
-      transform: translateY(0);
-    }
-
     button.secondary {
-      background: rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.08);
       color: #f8fafc;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 10px 20px;
-      border-radius: 8px;
-      font-size: 14px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
-      margin-top: 10px;
     }
-
-    button.secondary:hover {
-      background: rgba(255, 255, 255, 0.2);
-    }
-
     .alert {
       padding: 12px 16px;
-      border-radius: 8px;
-      margin-bottom: 20px;
+      border-radius: 12px;
+      margin-bottom: 16px;
       font-size: 13px;
     }
-
-    .alert.success {
-      background: rgba(74, 222, 128, 0.1);
-      border: 1px solid rgba(74, 222, 128, 0.3);
-      color: #4ade80;
-    }
-
-    .alert.error {
-      background: rgba(248, 113, 113, 0.1);
-      border: 1px solid rgba(248, 113, 113, 0.3);
-      color: #f87171;
-    }
-
-    .alert.hidden {
-      display: none;
-    }
-
-    .footer {
-      text-align: center;
-      font-size: 11px;
-      color: #64748b;
-      margin-top: 30px;
-      border-top: 1px solid rgba(255, 255, 255, 0.1);
-      padding-top: 20px;
-    }
-
+    .alert.success { background: rgba(74, 222, 128, 0.12); border: 1px solid rgba(74, 222, 128, 0.35); color: #4ade80; }
+    .alert.error { background: rgba(248, 113, 113, 0.12); border: 1px solid rgba(248, 113, 113, 0.35); color: #f87171; }
+    .alert.hidden { display: none; }
     .warning-box {
       background: rgba(251, 191, 36, 0.1);
       border: 1px solid rgba(251, 191, 36, 0.3);
-      border-radius: 8px;
-      padding: 16px;
-      margin-top: 20px;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-top: 12px;
       color: #fbbf24;
-      font-size: 13px;
+      font-size: 12.5px;
     }
+    .footer { text-align: center; font-size: 11.5px; color: #64748b; margin-top: 24px; }
   </style>
 </head>
 <body>
   <div class="header">
-    <div class="logo">Manu Settings</div>
-    <div class="tagline">Configure your AI companion</div>
+    <img src="assets/icons/manu-48.png" alt="Manu Nova" />
+    <div>
+      <div class="logo">Manu Nova Settings</div>
+      <div class="tagline">Configure your Apple Liquid Glass AI companion</div>
+    </div>
   </div>
 
   <div id="alert-success" class="alert success hidden">Settings saved successfully!</div>
@@ -203,55 +125,61 @@
     <h3>AI Backend Configuration</h3>
     <div class="form-group">
       <label for="backend-url">Backend URL</label>
-      <input type="url" id="backend-url" placeholder="http://127.0.0.1:8787" />
-      <small>Your local Node.js backend server URL</small>
+      <input type="url" id="backend-url" placeholder="https://manu-companion-backend.vercel.app" />
+      <small>Vercel production backend URL or local server (http:// or https://)</small>
     </div>
     <div class="form-group">
-      <label for="xai-model">xAI Model</label>
-      <input type="text" id="xai-model" placeholder="grok-beta" />
-      <small>Model name from xAI (e.g., grok-beta)</small>
+      <label for="xai-model">Model Override (Optional)</label>
+      <input type="text" id="xai-model" placeholder="Leave blank for backend default" />
+      <small>Optional model identifier (leave blank to use the backend's configured model)</small>
     </div>
   </div>
 
   <div class="card">
-    <h3>Appearance & Behavior</h3>
+    <h3>Appearance &amp; Behavior</h3>
+    <div class="checkbox-group">
+      <input type="checkbox" id="enabled-global" checked />
+      <label for="enabled-global">Enable Manu Companion on webpages</label>
+    </div>
     <div class="checkbox-group">
       <input type="checkbox" id="reduced-motion" />
-      <label for="reduced-motion">Reduced Motion (disable animations)</label>
+      <label for="reduced-motion">Reduced Motion (disable blink &amp; float animations)</label>
     </div>
     <div class="checkbox-group">
       <input type="checkbox" id="show-welcome" checked />
-      <label for="show-welcome">Show welcome message on first load</label>
+      <label for="show-welcome">Show welcome pill and greeting</label>
     </div>
     <div class="form-group">
-      <label for="avatar-size">Avatar Size (px)</label>
-      <input type="number" id="avatar-size" min="40" max="200" value="80" />
-      <small>Size of the Manu avatar on screen</small>
+      <label for="avatar-size">Avatar Size (40–160 px)</label>
+      <input type="number" id="avatar-size" min="40" max="160" value="80" />
     </div>
     <div class="form-group">
-      <label for="theme">Theme</label>
+      <label for="theme">Liquid Glass Theme</label>
       <select id="theme">
         <option value="auto">Auto (follow system)</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
+        <option value="dark">Dark Glass</option>
+        <option value="light">Light Glass</option>
       </select>
+    </div>
+    <div class="form-group">
+      <label>Hidden Websites</label>
+      <div id="disabled-sites-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;"></div>
+      <small>Websites where you hid Manu using the power button</small>
     </div>
   </div>
 
   <div class="card">
-    <h3>Conversation</h3>
+    <h3>Conversation Memory</h3>
     <button class="secondary" id="clear-history">Clear Conversation History</button>
     <div class="warning-box">
-      ⚠️ Conversation history is stored locally in your browser (chrome.storage.local).
-      It is not encrypted and is not sent anywhere except to your configured backend.
+      Conversation history is stored locally in your browser (<code>chrome.storage.local</code>). It is not encrypted and is only sent to your configured backend.
     </div>
   </div>
 
   <button class="save" id="save-settings">Save Settings</button>
 
   <div class="footer">
-    Manu Companion v1.0.0<br>
-    Your API key stays on your backend — never in extension files.
+    Manu Companion v1.0.0 · API keys stay on your backend only.
   </div>
 
   <script src="settings.js"></script>

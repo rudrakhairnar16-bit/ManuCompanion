@@ -1,224 +1,253 @@
-# 🤖 Manu Companion
+<div align="center">
 
-[![MIT License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-blue.svg)](https://chrome.google.com/webstore)
-[![Node.js](https://img.shields.io/badge/Node.js-18+-green.svg)](https://nodejs.org/)
-[![xAI Grok](https://img.shields.io/badge/xAI-Grok-blue.svg)](https://x.ai/api)
+![Manu Companion Banner](docs/assets/manu-banner.svg)
 
-**Manu** — Your Personality-Driven AI Browser Companion. Smart. Sassy. Always Here.
+<br />
 
-A Chrome Manifest V3 browser extension featuring an animated mascot with 11 emotion states, a Shadow DOM chat interface, local conversation memory, and xAI Grok integration.
+# 🤖 Manu Companion (`Manu Nova`)
 
-![Manu expression sheet](extension/assets/manu-personality-expression-sheet.png)
+**Your Apple Liquid Glass AI Browser & Coding Mascot — _Smart. Sassy. Always Here._**
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg?style=for-the-badge)](LICENSE)
+[![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3_v1.1.0-3b82f6.svg?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/manifest.json)
+[![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B_Zero_Deps-10b981.svg?style=for-the-badge&logo=nodedotjs&logoColor=white)](backend/package.json)
+[![Vercel Deployed](https://img.shields.io/badge/Backend-Vercel_Serverless-000000.svg?style=for-the-badge&logo=vercel&logoColor=white)](https://manu-companion-backend.vercel.app/health)
+[![Tests Passing](https://img.shields.io/badge/Tests-46%2F46_Passing-06b6d4.svg?style=for-the-badge)](#testing)
+
+[Features](#-features) •
+[Meet Manu Nova](#-meet-manu-nova) •
+[Architecture](#%EF%B8%8F-architecture) •
+[Quick Start](#-quick-start) •
+[Chrome Web Store](#-chrome-web-store-packaging) •
+[Security](#-security--privacy)
+
+</div>
 
 ---
 
-## ✨ Features
+## ✨ What Makes Manu Companion Special?
 
-| Feature | Description |
-|---------|-------------|
-| 🎭 **11 Emotion States** | Happy, Excited, Sad, Angry, Surprised, Curious, Thinking, Sarcastic, Sleepy, Shy, Confident |
-| 👁️ **Eye Tracking** | Manu's eyes follow your cursor |
-| 👀 **Auto-Blink** | Natural blinking cycle |
-| 🖱️ **Draggable Avatar** | Drag Manu anywhere on screen; position persists |
-| 💬 **Shadow DOM Chat** | Isolated chat panel that won't conflict with page styles |
-| 🧠 **xAI Grok Integration** | Secure backend proxy to xAI API |
-| 💾 **Local Memory** | Conversation history stored in chrome.storage.local |
-| 🔒 **Secure** | API key never in extension; origin validation; rate limiting |
-| ♿ **Accessibility** | Reduced motion support, keyboard navigation |
-| 🎨 **Customizable** | Avatar size, theme, reduced motion, welcome message |
+Most browser AI extensions are boring sidebars. **Manu Companion** brings a living, expressive **Apple Liquid Glass** mascot right onto any webpage — built specifically for **developers, learners, and everyday browsing**.
+
+- **💎 Apple Liquid Glass UI/UX**: Frosted `backdrop-filter: blur(28px) saturate(185%)` panels with specular rim highlights, adaptive **Auto / Dark / Light Glass** themes, and zero CSS leakage via a closed **Shadow DOM**.
+- **🧑‍💻 Built for Coding Chats**: Pure-DOM Markdown renderer with **syntax-highlighted fenced code blocks**, language pills, one-click **Copy**, auto-expanding multi-line composer (`Shift+Enter` for newlines), and quick developer prompt chips (**Explain**, **Find Bugs**, **Refactor**, **Write Tests**).
+- **🎭 11 Live Mascot Emotions**: Manu Nova reacts to your conversation in real time — synced across both the **draggable floating mascot** (with arms, hands, legs, and boots) and the **live mini-mascot inside the chat header**.
+- **👁️ Alive Motion Engine**: Smooth cursor eye-tracking (`requestAnimationFrame`-throttled), natural 3–6.5s auto-blink cycle, viewport-smart chat anchoring (never clips off-screen), and full `prefers-reduced-motion` support.
+- **🎛️ Instant On/Off & Per-Site Controls**: Pause Manu globally from the extension popup, or hide Manu on specific domains in one click from the chat header or Settings.
+- **⚡ Zero-Dependency Serverless Backend**: Pure Node.js HTTP & Vercel Serverless proxy supporting **Groq** (`openai/gpt-oss-120b` auto-detected) and **xAI Grok** (`https://api.x.ai/v1`), keeping API keys completely off the browser.
+
+---
+
+## 🎨 Meet Manu Nova
+
+<div align="center">
+
+![Manu Nova Concept & Expression Sheet](docs/assets/manu-nova-sheet.jpg)
+
+*Manu Nova — Frosted pearl capsule shell, bioluminescent violet-to-cyan crest, obsidian OLED visor, articulated arms/legs, and floating `</>` coding spark.*
+
+</div>
+
+### 11 Expressive Emotion States
+
+| Emotion | Trigger / Mood | Visor & Pose |
+| :--- | :--- | :--- |
+| 😄 **Happy** | Friendly replies & greetings | Glowing `^ ^` crescent eyes, big smile, arms raised |
+| 🤩 **Excited** | High-energy responses | Bright sky-blue crescent eyes, wide grin, cheering pose |
+| 🤔 **Thinking** | Waiting for AI / analyzing | Shimmering visor code lines, raised brow, hand-to-chin |
+| 😎 **Confident** | Code blocks & solutions | Shimmering visor code lines, confident grin |
+| 😏 **Sarcastic** | Witty comebacks | Violet half-lidded eyes, asymmetric brow, smirk |
+| 🧐 **Curious** | Questions & exploration | Tilted brow, attentive eyes, inquisitive pose |
+| 😲 **Surprised** | Unexpected results | Wide glowing eyes, `O` mouth, raised arms |
+| 🥺 **Shy** | Clearing chat history | Bright rosy cheeks, tucked arms, soft smile |
+| 😢 **Sad** | Network or backend errors | Droopy blue eyes, frown, lowered arms |
+| 😠 **Angry** | Intense/frustrated tone | Furrowed brows, narrowed crimson eyes |
+| 😴 **Sleepy** | Rest / low-energy mood | Relaxed `- -` closed eye arcs |
 
 ---
 
 ## 🏗️ Architecture
 
+```mermaid
+flowchart LR
+    Page["Webpage (Shadow DOM UI)\ncontent.js + mascot.js + markdown.js + styles.js"]
+    BG["MV3 Service Worker\nbackground.js (chrome-extension:// Origin)"]
+    Store["chrome.storage.local\nSettings & Chat History"]
+    Vercel["Backend Proxy\nVercel Serverless / Local Node.js"]
+    LLM["Groq / xAI API\n(API Key Secured on Server)"]
+
+    Page <-->|"chrome.runtime.sendMessage"| BG
+    BG <--> Store
+    BG -->|"HTTPS POST /chat + GET /health"| Vercel
+    Vercel -->|"Origin Check + Rate Limit + Validation"| LLM
 ```
+
+<details>
+<summary><strong>📁 Project Directory Structure</strong></summary>
+
+```text
 ManuCompanion/
-├── backend/                    # Node.js xAI API proxy
-│   ├── package.json
-│   ├── .env.example
+├── backend/                          # Zero-dependency Node.js + Vercel Serverless proxy
+│   ├── api/index.js                  # Vercel serverless entrypoint
+│   ├── vercel.json                   # Vercel rewrites (/health, /chat -> /api/index.js)
+│   ├── .vercelignore                 # Excludes .env, tests, node_modules from upload
+│   ├── .env.example                  # Backend configuration template
+│   ├── package.json                  # Node >= 20 test & start scripts
 │   ├── src/
-│   │   ├── server.js           # HTTP server
-│   │   ├── config.js           # Configuration loader
+│   │   ├── config.js                 # Env loader + Groq/xAI auto-detection + Manu prompt
+│   │   ├── server.js                 # Router, strict CORS, 1MB body parser, request handler
 │   │   ├── routes/
-│   │   │   ├── health.js       # Health check endpoint
-│   │   │   └── chat.js         # Chat proxy with validation & retry
-│   │   ├── utils/
-│   │   │   ├── rateLimiter.js  # IP-based rate limiting
-│   │   │   └── validator.js    # Input validation & sanitization
-│   │   └── tests/
-│   │       ├── validator.test.js
-│   │       └── rateLimiter.test.js
-│   └── tests/
-├── extension/                  # Chrome Manifest V3 Extension
-│   ├── manifest.json
-│   ├── background.js           # Service worker
-│   ├── content.js              # Content script (injects Manu UI)
-│   ├── popup.html/js           # Extension popup
-│   ├── settings.html/js        # Settings page
-│   ├── styles/
-│   │   └── manu.css            # Injected styles
+│   │   │   ├── health.js             # GET /health (status & model info, no secrets)
+│   │   │   └── chat.js               # POST /chat (origin check, rate limit, retries)
+│   │   └── utils/
+│   │       ├── rateLimiter.js        # Sliding-window IP rate limiter
+│   │       └── validator.js          # Strict origin allowlist, model & payload validation
+│   └── tests/                        # 37 automated backend unit & HTTP tests
+├── extension/                        # Chrome Manifest V3 Extension (v1.1.0)
+│   ├── manifest.json                 # Minimal permissions (storage) + production host
+│   ├── background.js                 # Service worker API proxy & settings migration
+│   ├── content.js                    # Closed Shadow DOM controller, drag, blink, eye-track
 │   ├── components/
-│   ├── assets/
-│   │   ├── icons/              # Extension icons
-│   │   └── manu/               # Manu character assets
-│   └── tests/
-│       └── content.test.js
+│   │   ├── mascot.js                 # Manu Nova SVG + 11-emotion engine + tag parser
+│   │   ├── markdown.js               # Safe DOM markdown & syntax-highlighted code blocks
+│   │   └── styles.js                 # Apple Liquid Glass Shadow DOM stylesheet
+│   ├── popup.html / popup.js         # Master ON/OFF switch, per-site hide, live health
+│   ├── settings.html / settings.js   # Backend URL, model, theme, avatar size, hidden sites
+│   ├── assets/icons/                 # 16, 48, 128 PNG & SVG icons
+│   └── tests/content.test.js         # 9 automated extension component & manifest tests
 ├── docs/
-├── README.md
+│   ├── assets/                       # README banner & Manu Nova showcase sheet
+│   ├── CHROME_WEB_STORE.md           # Store upload & ALLOWED_ORIGINS checklist
+│   └── PRIVACY_POLICY.md             # Privacy disclosure for Chrome Web Store
+├── scripts/
+│   ├── generate-icons.js             # Pure-Node Manu Nova SVG & PNG icon generator
+│   ├── package-extension.js          # Builds dist/manu-companion-v1.1.0.zip for CWS
+│   └── install.ps1                   # Windows PowerShell setup helper
+├── eslint.config.js                  # ESLint v9 flat configuration
 ├── ROADMAP.md
-└── CHANGELOG.md
+├── CHANGELOG.md
+└── SECURITY.md
 ```
+
+</details>
 
 ---
 
 ## 🚀 Quick Start
 
-### 1. Clone the Repository
+### Option 1: Use the Hosted Vercel Backend (Fastest)
 
-```bash
-git clone https://github.com/rudrakhairnar16-bit/ManuCompanion.git
-cd ManuCompanion
-```
+The extension comes pre-configured to connect to the production Vercel deployment (`https://manu-companion-backend.vercel.app`).
 
-### 2. Configure the Backend
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/rudrakhairnar16-bit/ManuCompanion.git
+   cd ManuCompanion
+   ```
+2. Open Chrome → `chrome://extensions` → enable **Developer mode** (top right).
+3. Click **Load unpacked** and select the `extension/` folder.
+4. Open the **Manu Companion** popup to verify **Backend: Online (Ready)**, open any `http://` or `https://` tab, and click **Manu Nova** to start coding!
+
+> **Note:** If your local unpacked Extension ID differs from the pre-configured ID on Vercel, copy your Extension ID from the popup and add it to `ALLOWED_ORIGINS` in your Vercel project settings.
+
+---
+
+### Option 2: Run Your Own Backend (Local or Vercel)
+
+1. Configure environment variables:
+   ```powershell
+   cd backend
+   Copy-Item .env.example .env
+   ```
+   Edit `backend/.env` with your **Groq** (`gsk_...`) or **xAI** (`xai-...`) API key and extension origin:
+   ```env
+   XAI_API_KEY=your_api_key_here
+   ALLOWED_ORIGINS=chrome-extension://YOUR_EXTENSION_ID_HERE
+   ```
+   *(Groq `gsk_*` keys automatically route to `https://api.groq.com/openai/v1` with `openai/gpt-oss-120b`; xAI keys route to `https://api.x.ai/v1`.)*
+2. Start locally:
+   ```powershell
+   npm start
+   # Server: http://127.0.0.1:8787  |  Health: http://127.0.0.1:8787/health
+   ```
+   Or deploy to your own Vercel account:
+   ```powershell
+   vercel --prod --cwd backend
+   ```
+
+---
+
+## 📦 Chrome Web Store Packaging
+
+Build a clean, submission-ready Store archive (excluding tests and dev artifacts):
 
 ```powershell
-# Copy environment template
-cd backend
-Copy-Item .env.example .env
-notepad .env
+node scripts/package-extension.js
+# Output: dist/manu-companion-v1.1.0.zip
 ```
 
-Edit `.env` and set:
-```
-XAI_API_KEY=your_xai_api_key_here
-XAI_MODEL=grok-beta
-ALLOWED_ORIGINS=chrome-extension://YOUR_EXTENSION_ID
-```
-
-> ⚠️ **Never commit `.env`**. Your API key stays on your backend only.
-
-### 3. Start the Backend
-
-```powershell
-cd backend
-npm install
-node src/server.js
-```
-
-The server runs at `http://127.0.0.1:8787`
-Health check: `http://127.0.0.1:8787/health`
-
-### 4. Load the Extension in Chrome
-
-1. Open Chrome and go to `chrome://extensions`
-2. Enable **Developer mode** (top right toggle)
-3. Click **Load unpacked**
-4. Select the `extension` folder from this project
-5. Copy the **Extension ID** shown on the card
-6. Paste it into `ALLOWED_ORIGINS` in `backend/.env`
-7. Restart the backend
-
-### 5. Use Manu
-
-- Open any HTTP/HTTPS webpage
-- Manu appears in the bottom-right corner
-- **Drag** Manu to reposition
-- **Click** Manu to open chat
-- Type messages and press Enter
-- Use the gear icon in chat for settings
+See **[CHROME_WEB_STORE.md](docs/CHROME_WEB_STORE.md)** and **[PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md)** for Store listing copy, permission justifications, and post-upload `ALLOWED_ORIGINS` setup.
 
 ---
 
 ## 🧪 Testing
 
-### Backend Tests
-
 ```powershell
+# Backend unit, route, and HTTP server tests (37 tests)
 cd backend
 npm test
+
+# Extension mascot, markdown, styles, and manifest tests (9 tests)
+cd ..\extension
+node --test tests/content.test.js
 ```
-
-### Extension Tests
-
-```powershell
-cd extension
-node --test tests/
-```
-
-### Manual Checks
-
-- [ ] Extension loads without errors
-- [ ] Manu avatar appears on webpages
-- [ ] Dragging works and position persists
-- [ ] Chat panel opens/closes
-- [ ] Messages send and receive
-- [ ] Clear history works
-- [ ] Settings save correctly
-- [ ] Backend health endpoint responds
 
 ---
 
-## 🔒 Security
+## 🔒 Security & Privacy
 
-| Measure | Implementation |
-|---------|---------------|
-| API Key | Stored only in backend `.env`, never in extension |
-| Origin Validation | Backend only accepts configured extension origins |
-| Rate Limiting | IP-based, configurable window and max requests |
-| Input Validation | Message size limits, role validation, sanitization |
-| CSP | Restrictive Content Security Policy |
-| Storage | `chrome.storage.local` (not encrypted — clear history available) |
+| Control | Implementation |
+| :--- | :--- |
+| **API Key Isolation** | Stored exclusively on the backend (`backend/.env` / Vercel Encrypted Env); never shipped in extension code |
+| **Strict Origin Allowlist** | Exact `ALLOWED_ORIGINS` matching (`chrome-extension://<id>`); requests pass through `background.js` so pages cannot spoof extension origins |
+| **XSS-Safe Rendering** | Pure-DOM node creation (`createTextNode` / `textContent`) for chat messages and highlighted code blocks — no raw `innerHTML` on AI/user text |
+| **Prompt Protection** | Client `system` role messages are rejected (`400`); personality prompt is injected server-side |
+| **Rate Limiting & Limits** | Sliding-window per-IP rate limiting (edge `x-real-ip` aware on Vercel), 1 MB body cap, 2000-char message cap, and 20-message context cap |
+| **Minimal Permissions** | Extension only requests `storage` permission and never reads or scrapes webpage contents |
+
+See [SECURITY.md](SECURITY.md) for the full vulnerability reporting policy.
 
 ---
 
 ## 📖 Configuration Reference
 
-### Backend `.env` Variables
-
 | Variable | Default | Description |
-|----------|---------|-------------|
-| `XAI_API_KEY` | (required) | Your xAI API key |
-| `XAI_MODEL` | `grok-beta` | xAI model to use |
-| `XAI_API_BASE_URL` | `https://api.x.ai/v1` | xAI API base URL |
-| `PORT` | `8787` | Backend server port |
-| `HOST` | `127.0.0.1` | Backend bind host |
-| `ALLOWED_ORIGINS` | (required) | Comma-separated list of allowed extension origins |
-| `ALLOW_ANY_EXTENSION_ORIGIN` | `false` | Dev only — allow any extension |
-| `RATE_LIMIT_WINDOW_MS` | `60000` | Rate limit window in ms |
-| `RATE_LIMIT_MAX_REQUESTS` | `30` | Max requests per window |
-| `REQUEST_TIMEOUT_MS` | `30000` | Request timeout in ms |
-| `MAX_MESSAGE_SIZE` | `2000` | Max message character length |
-| `MAX_CONTEXT_MESSAGES` | `20` | Max conversation context messages |
+| :--- | :--- | :--- |
+| `XAI_API_KEY` | *(required)* | Groq (`gsk_*`) or xAI (`xai-*`) API key |
+| `XAI_MODEL` | Auto (`openai/gpt-oss-120b` / `grok-beta`) | Default chat completion model |
+| `XAI_API_BASE_URL` | Auto (`api.groq.com` / `api.x.ai`) | OpenAI-compatible upstream API base URL |
+| `ALLOWED_ORIGINS` | *(required)* | Comma-separated allowed `chrome-extension://` origins |
+| `ALLOW_ANY_EXTENSION_ORIGIN` | `false` | Dev-only escape hatch (`false` in production) |
+| `TRUST_PROXY` | Auto (`true` on Vercel) | Reads `x-real-ip` / `x-forwarded-for` behind a reverse proxy |
+| `RATE_LIMIT_WINDOW_MS` | `60000` | Rate limit window in milliseconds |
+| `RATE_LIMIT_MAX_REQUESTS` | `30` | Maximum requests per IP per window |
+| `REQUEST_TIMEOUT_MS` | `30000` | Upstream LLM request timeout in milliseconds |
+| `MAX_MESSAGE_SIZE` | `2000` | Max characters per chat message |
+| `MAX_CONTEXT_MESSAGES` | `20` | Max conversation history messages accepted per request |
 
 ---
 
-## 🗺️ Roadmap
+## 🗺️ Roadmap & Contributing
 
-See [ROADMAP.md](./ROADMAP.md) for the full project roadmap.
-
----
-
-## 📄 License
-
-MIT License — see [LICENSE](LICENSE) for details.
+- View upcoming milestones in [ROADMAP.md](ROADMAP.md) and release history in [CHANGELOG.md](CHANGELOG.md).
+- Contributions are welcome! Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
 
 ---
 
-## 🤝 Contributing
+<div align="center">
 
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests for new functionality
-5. Submit a pull request
+**Built with ❤️ for developers who want an AI companion with real personality.**
 
----
+⭐ Star this repo if **Manu Nova** leveled up your browser!
 
-## 🙏 Acknowledgments
-
-Built with the **Everything Claude Code (ECC)** framework — skills, agents, and workflows for AI-powered development.
-
-**Manu** — More than a chatbot. A true companion. ❤️
->>>>>>> ce1eeba (feat: initial release — Manu Companion AI browser extension)
+</div>

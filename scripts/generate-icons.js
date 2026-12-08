@@ -1,133 +1,177 @@
 #!/usr/bin/env node
 /**
- * Manu Companion - Icon Generator
- * Generates extension icons (16x16, 48x48, 128x128) as SVG data URIs
- * and converts them to PNG using Node.js built-in modules.
- *
- * Run: node scripts/generate-icons.js
+ * Manu Nova - Extension Icon Generator
+ * Generates Manu Nova SVG icons (16x16, 48x48, 128x128) and real PNG files
+ * using pure Node.js (with zlib compression) — no external binaries required.
  */
+
+'use strict';
 
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 
 const ICON_SIZES = [16, 48, 128];
 const ICONS_DIR = path.join(__dirname, '..', 'extension', 'assets', 'icons');
 
-// Manu-colored SVG icon template
-function generateManuSVG(size) {
-  return `
-<svg width="${size}" height="${size}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+function generateManuNovaSVG(size) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <linearGradient id="hairGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#a855f7"/>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e1b4b"/>
+    </linearGradient>
+    <linearGradient id="crestGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#8b5cf6"/>
       <stop offset="100%" stop-color="#06b6d4"/>
     </linearGradient>
+    <linearGradient id="shellGrad" x1="15%" y1="0%" x2="85%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#cbd5e1"/>
+    </linearGradient>
   </defs>
-
-  <!-- Background circle -->
-  <circle cx="100" cy="100" r="90" fill="#0f172a"/>
-
-  <!-- Head -->
-  <ellipse cx="100" cy="95" rx="42" ry="48" fill="#f1f5f9" stroke="#94a3b8" stroke-width="3"/>
-
-  <!-- Hair -->
-  <path d="M 85 25 Q 100 15 115 25 Q 125 30 130 40 Q 132 50 125 60 Q 120 55 115 50 Q 110 45 105 40 Q 100 35 95 40 Q 90 45 85 50 Q 80 55 75 60 Q 68 50 65 40 Q 70 30 80 25 Q 90 20 85 25 Z"
-        fill="url(#hairGrad)"/>
-
-  <!-- Eyes -->
-  <g transform="translate(80, 90)">
-    <circle cx="0" cy="0" r="13" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
-    <circle cx="0" cy="0" r="6" fill="#1e293b"/>
-    <circle cx="3" cy="-3" r="3" fill="white" opacity="0.8"/>
-  </g>
-  <g transform="translate(120, 90)">
-    <circle cx="0" cy="0" r="13" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
-    <circle cx="0" cy="0" r="6" fill="#1e293b"/>
-    <circle cx="3" cy="-3" r="3" fill="white" opacity="0.8"/>
-  </g>
-
-  <!-- Mouth -->
-  <path d="M 90 112 Q 100 118 110 112" fill="none" stroke="#ef4444" stroke-width="4" stroke-linecap="round"/>
-
-  <!-- Cheeks -->
-  <ellipse cx="78" cy="105" rx="6" ry="4" fill="#f472b6" opacity="0.6"/>
-  <ellipse cx="122" cy="105" rx="6" ry="4" fill="#f472b6" opacity="0.6"/>
-
-  <!-- Headphones -->
-  <circle cx="62" cy="90" r="16" fill="#334155" stroke="#1e293b" stroke-width="2"/>
-  <circle cx="138" cy="90" r="16" fill="#334155" stroke="#1e293b" stroke-width="2"/>
-  <path d="M 50 85 Q 100 65 150 85" fill="none" stroke="#334155" stroke-width="6" stroke-linecap="round"/>
+  <rect x="8" y="8" width="184" height="184" rx="46" fill="url(#bgGrad)" stroke="#334155" stroke-width="3"/>
+  <path d="M 100 18 C 110 28 117 26 118 38 C 125 42 125 52 118 58 L 82 58 C 75 52 75 42 82 38 C 83 26 90 28 100 18 Z" fill="url(#crestGrad)"/>
+  <rect x="30" y="84" width="16" height="36" rx="8" fill="url(#shellGrad)"/>
+  <circle cx="38" cy="102" r="5" fill="#22d3ee"/>
+  <rect x="154" y="84" width="16" height="36" rx="8" fill="url(#shellGrad)"/>
+  <circle cx="162" cy="102" r="5" fill="#22d3ee"/>
+  <rect x="44" y="48" width="112" height="104" rx="44" fill="url(#shellGrad)"/>
+  <rect x="55" y="61" width="90" height="74" rx="32" fill="#020617"/>
+  <ellipse cx="80" cy="96" rx="9" ry="12" fill="#22d3ee"/>
+  <circle cx="83" cy="92" r="3" fill="#ffffff"/>
+  <ellipse cx="120" cy="96" rx="9" ry="12" fill="#22d3ee"/>
+  <circle cx="123" cy="92" r="3" fill="#ffffff"/>
+  <path d="M 90 116 Q 100 123 110 116" fill="none" stroke="#22d3ee" stroke-width="4" stroke-linecap="round"/>
 </svg>
 `;
 }
 
-function generateAllIcons() {
-  // Ensure icons directory exists
-  if (!fs.existsSync(ICONS_DIR)) {
-    fs.mkdirSync(ICONS_DIR, { recursive: true });
-    console.log(`[Icons] Created directory: ${ICONS_DIR}`);
+function crc32(buf) {
+  let c = 0xffffffff;
+  for (let i = 0; i < buf.length; i++) {
+    c ^= buf[i];
+    for (let k = 0; k < 8; k++) {
+      c = (c >>> 1) ^ (0xedb88320 & -(c & 1));
+    }
+  }
+  return (c ^ 0xffffffff) >>> 0;
+}
+
+function pngChunk(type, data) {
+  const len = Buffer.alloc(4);
+  len.writeUInt32BE(data.length, 0);
+  const typeBuf = Buffer.from(type, 'ascii');
+  const crcBuf = Buffer.alloc(4);
+  crcBuf.writeUInt32BE(crc32(Buffer.concat([typeBuf, data])), 0);
+  return Buffer.concat([len, typeBuf, data, crcBuf]);
+}
+
+function encodeRgbaPng(width, height, rgba) {
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(width, 0);
+  ihdr.writeUInt32BE(height, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 6;
+
+  const stride = width * 4 + 1;
+  const raw = Buffer.alloc(stride * height);
+  for (let y = 0; y < height; y++) {
+    raw[y * stride] = 0;
+    rgba.copy(raw, y * stride + 1, y * width * 4, (y + 1) * width * 4);
   }
 
-  const generated = [];
+  const idat = zlib.deflateSync(raw, { level: 9 });
+  return Buffer.concat([
+    Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]),
+    pngChunk('IHDR', ihdr),
+    pngChunk('IDAT', idat),
+    pngChunk('IEND', Buffer.alloc(0)),
+  ]);
+}
 
-  for (const size of ICON_SIZES) {
-    const svgContent = generateManuSVG(size);
-    const svgPath = path.join(ICONS_DIR, `manu-${size}.svg`);
-    const pngPath = path.join(ICONS_DIR, `manu-${size}.png`);
+function blendPixel(buf, size, x, y, r, g, b, a) {
+  if (x < 0 || y < 0 || x >= size || y >= size || a <= 0) return;
+  const idx = (y * size + x) * 4;
+  const srcA = a / 255;
+  const dstA = buf[idx + 3] / 255;
+  const outA = srcA + dstA * (1 - srcA);
+  if (outA <= 0) return;
+  buf[idx] = Math.round((r * srcA + buf[idx] * dstA * (1 - srcA)) / outA);
+  buf[idx + 1] = Math.round((g * srcA + buf[idx + 1] * dstA * (1 - srcA)) / outA);
+  buf[idx + 2] = Math.round((b * srcA + buf[idx + 2] * dstA * (1 - srcA)) / outA);
+  buf[idx + 3] = Math.round(outA * 255);
+}
 
-    // Write SVG source
-    fs.writeFileSync(svgPath, svgContent);
-    generated.push({ size, path: svgPath, type: 'svg' });
+function sdfRoundedRect(px, py, cx, cy, hw, hh, r) {
+  const dx = Math.abs(px - cx) - hw + r;
+  const dy = Math.abs(py - cy) - hh + r;
+  return Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - r;
+}
 
-    // Try to convert SVG to PNG using available tools
-    try {
-      // Try ImageMagick
-      const { execSync } = require('child_process');
-      try {
-        execSync(`convert -background none -size ${size}x${size} ${svgPath} ${pngPath}`, {
-          stdio: 'pipe',
-        });
-        generated.push({ size, path: pngPath, type: 'png' });
-        console.log(`[Icons] Generated ${size}x${size} PNG via ImageMagick`);
-        continue;
-      } catch (err) {
-        // ImageMagick not available, try other methods
+function renderManuNovaPng(size) {
+  const rgba = Buffer.alloc(size * size * 4);
+  const scale = size / 200;
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const px = (x + 0.5) / scale;
+      const py = (y + 0.5) / scale;
+
+      const bgDist = sdfRoundedRect(px, py, 100, 100, 90, 90, 44);
+      if (bgDist < 1) {
+        const alpha = Math.max(0, Math.min(1, 1 - bgDist)) * 255;
+        const t = (px + py) / 400;
+        blendPixel(rgba, size, x, y, Math.round(15 + t * 18), Math.round(23 + t * 8), Math.round(42 + t * 38), alpha);
       }
 
-      // Try rsvg-convert
-      try {
-        execSync(`rsvg-convert -w ${size} -h ${size} -o ${pngPath} ${svgPath}`, {
-          stdio: 'pipe',
-        });
-        generated.push({ size, path: pngPath, type: 'png' });
-        console.log(`[Icons] Generated ${size}x${size} PNG via rsvg-convert`);
-        continue;
-      } catch (err) {
-        // rsvg-convert not available
+      const crestDist = Math.hypot((px - 100) / 18, (py - 40) / 22) - 1;
+      if (crestDist < 0.2) {
+        const ct = Math.max(0, Math.min(1, (px - 80) / 40));
+        blendPixel(rgba, size, x, y, Math.round(139 - ct * 133), Math.round(92 + ct * 90), Math.round(246 - ct * 34), 245);
       }
 
-      // Fallback: write PNG placeholder (1x1 transparent)
-      const transparentPNG = Buffer.from(
-        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-        'base64'
-      );
-      fs.writeFileSync(pngPath, transparentPNG);
-      generated.push({ size, path: pngPath, type: 'png-placeholder' });
-      console.warn(`[Icons] WARNING: Could not generate real PNG for ${size}x${size}. SVG source saved at ${svgPath}`);
-    } catch (err) {
-      console.error(`[Icons] Error generating ${size}x${size}:`, err.message);
+      const headDist = sdfRoundedRect(px, py, 100, 102, 56, 52, 42);
+      if (headDist < 1) {
+        const alpha = Math.max(0, Math.min(1, 1 - headDist)) * 255;
+        const shade = Math.max(0, Math.min(1, (py - 50) / 104));
+        const val = Math.round(252 - shade * 42);
+        blendPixel(rgba, size, x, y, val, val + 2, Math.min(255, val + 8), alpha);
+      }
+
+      const visorDist = sdfRoundedRect(px, py, 100, 102, 44, 36, 30);
+      if (visorDist < 1) {
+        const alpha = Math.max(0, Math.min(1, 1 - visorDist)) * 255;
+        blendPixel(rgba, size, x, y, 5, 10, 24, alpha);
+      }
+
+      const leftEye = Math.hypot((px - 80) / 9, (py - 98) / 12) - 1;
+      const rightEye = Math.hypot((px - 120) / 9, (py - 98) / 12) - 1;
+      if (leftEye < 0.25 || rightEye < 0.25) {
+        blendPixel(rgba, size, x, y, 34, 211, 238, 255);
+      }
     }
   }
 
-  console.log(`\n[Icons] Generated ${generated.length} files:`);
-  generated.forEach((f) => {
-    console.log(`  - ${f.type.toUpperCase()}: ${f.path}`);
-  });
-
-  console.log('\n[Icons] Next steps:');
-  console.log('  1. Replace placeholder PNGs with real icons if needed');
-  console.log('  2. Or use an online SVG-to-PNG converter');
-  console.log('  3. SVG files are ready to use as-is');
+  return encodeRgbaPng(size, size, rgba);
 }
 
-generateAllIcons();
+function generateAllIcons() {
+  if (!fs.existsSync(ICONS_DIR)) {
+    fs.mkdirSync(ICONS_DIR, { recursive: true });
+  }
+
+  for (const size of ICON_SIZES) {
+    const svgPath = path.join(ICONS_DIR, `manu-${size}.svg`);
+    const pngPath = path.join(ICONS_DIR, `manu-${size}.png`);
+    fs.writeFileSync(svgPath, generateManuNovaSVG(size));
+    fs.writeFileSync(pngPath, renderManuNovaPng(size));
+    console.log(`[Icons] Generated Manu Nova ${size}x${size} SVG & PNG`);
+  }
+}
+
+if (require.main === module) {
+  generateAllIcons();
+}
+
+module.exports = { generateManuNovaSVG, renderManuNovaPng, generateAllIcons };
