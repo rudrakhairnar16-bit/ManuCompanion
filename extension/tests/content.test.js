@@ -191,12 +191,15 @@ test('styles - includes Apple Liquid Glass rules, light/dark themes, and reduced
   assert.ok(css.includes('.manu-code-block'));
 });
 
-test('content script & manifest - CWS compliance and no restricted openOptionsPage call', () => {
+test('content script & manifest - CWS compliance, visible Off button, and no restricted openOptionsPage call', () => {
   const fs = require('fs');
   const path = require('path');
   const contentSource = fs.readFileSync(path.join(__dirname, '..', 'content.js'), 'utf8');
   assert.strictEqual(contentSource.includes('openOptionsPage'), false);
   assert.ok(contentSource.includes("type: 'OPEN_SETTINGS'"));
+  assert.ok(contentSource.includes('id="manu-hide-site"'));
+  assert.ok(contentSource.includes('<span>Off</span>'));
+  assert.ok(contentSource.includes('e.stopPropagation()'));
 
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
   assert.strictEqual(manifest.manifest_version, 3);

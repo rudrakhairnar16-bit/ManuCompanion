@@ -10,6 +10,7 @@ const extensionIdEl = document.getElementById('extension-id');
 const openSettingsBtn = document.getElementById('open-settings');
 const openChatBtn = document.getElementById('open-chat');
 const toggleSiteBtn = document.getElementById('toggle-site');
+const togglePowerBtn = document.getElementById('toggle-power-btn');
 const toggleEnabledInput = document.getElementById('toggle-enabled');
 const powerStateLabel = document.getElementById('power-state-label');
 const popupHintEl = document.getElementById('popup-hint');
@@ -21,6 +22,9 @@ function updatePowerUI() {
   const isEnabled = currentSettings.enabled !== false;
   toggleEnabledInput.checked = isEnabled;
   powerStateLabel.textContent = isEnabled ? 'Active on webpages' : 'Paused (Turned off)';
+  if (togglePowerBtn) {
+    togglePowerBtn.textContent = isEnabled ? 'Turn Manu OFF' : 'Turn Manu ON';
+  }
 
   const disabledSites = Array.isArray(currentSettings.disabledSites) ? currentSettings.disabledSites : [];
   if (currentHostname) {
@@ -82,8 +86,7 @@ chrome.runtime.sendMessage({ type: 'CHECK_HEALTH' }, (response) => {
   }
 });
 
-toggleEnabledInput.addEventListener('change', () => {
-  const nextEnabled = toggleEnabledInput.checked;
+function setGlobalEnabled(nextEnabled) {
   chrome.runtime.sendMessage(
     { type: 'UPDATE_SETTINGS', data: { enabled: nextEnabled } },
     (res) => {
@@ -93,7 +96,18 @@ toggleEnabledInput.addEventListener('change', () => {
       }
     }
   );
+}
+
+toggleEnabledInput.addEventListener('change', () => {
+  setGlobalEnabled(toggleEnabledInput.checked);
 });
+
+if (togglePowerBtn) {
+  togglePowerBtn.addEventListener('click', () => {
+    const isEnabled = currentSettings.enabled !== false;
+    setGlobalEnabled(!isEnabled);
+  });
+}
 
 toggleSiteBtn.addEventListener('click', () => {
   if (!currentHostname) return;

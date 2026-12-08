@@ -112,13 +112,18 @@ function createZipBuffer(entries) {
 }
 
 function buildPackage() {
-  fs.mkdirSync(distDir, { recursive: true });
+  const unpackedDir = path.join(distDir, 'manu-companion-unpacked');
+  fs.rmSync(unpackedDir, { recursive: true, force: true });
+  fs.mkdirSync(unpackedDir, { recursive: true });
 
   const entries = INCLUDE_FILES.map((rel) => {
     const src = path.join(extDir, rel);
     if (!fs.existsSync(src)) {
       throw new Error(`Missing required extension file: ${rel}`);
     }
+    const dst = path.join(unpackedDir, rel);
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.copyFileSync(src, dst);
     return {
       name: rel,
       data: fs.readFileSync(src),
@@ -129,6 +134,7 @@ function buildPackage() {
   fs.writeFileSync(zipPath, zipBuf);
   const sizeKb = (zipBuf.length / 1024).toFixed(1);
   console.log(`[Package] Created ${zipPath} (${sizeKb} KB, POSIX paths)`);
+  console.log(`[Package] Updated unpacked folder: ${unpackedDir}`);
   return zipPath;
 }
 

@@ -179,8 +179,9 @@ function createManu(settings = {}) {
         </div>
       </div>
       <div class="manu-header-actions">
-        <button type="button" class="manu-icon-btn" id="manu-hide-site" title="Turn off on this site" aria-label="Turn off on this site">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+        <button type="button" class="manu-off-btn" id="manu-hide-site" title="Turn off Manu on this website" aria-label="Turn off Manu on this website">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg>
+          <span>Off</span>
         </button>
         <button type="button" class="manu-icon-btn" id="manu-clear-history" title="Clear conversation" aria-label="Clear conversation">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
@@ -539,6 +540,17 @@ function createManu(settings = {}) {
       .slice(-20)
       .map((m) => ({ role: m.role, content: m.content }));
 
+    let settled = false;
+    const safetyTimer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      loadingEl.remove();
+      isSending = false;
+      sendBtn.disabled = false;
+      setEmotion('sad');
+      addMessage('assistant', 'Response timed out — please check your connection or reload the extension.', false, true);
+    }, 35000);
+
     try {
       chrome.runtime.sendMessage(
         {
@@ -550,6 +562,9 @@ function createManu(settings = {}) {
           },
         },
         (response) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(safetyTimer);
           loadingEl.remove();
           isSending = false;
           sendBtn.disabled = false;
@@ -575,6 +590,9 @@ function createManu(settings = {}) {
         }
       );
     } catch (_err) {
+      if (settled) return;
+      settled = true;
+      clearTimeout(safetyTimer);
       loadingEl.remove();
       isSending = false;
       sendBtn.disabled = false;
@@ -583,7 +601,16 @@ function createManu(settings = {}) {
     }
   }
 
-  sendBtn.addEventListener('click', sendMessage);
+  // Prevent host webpages from hijacking typing or Send clicks
+  ['keydown', 'keyup', 'keypress'].forEach((evtName) => {
+    chatPanel.addEventListener(evtName, (e) => e.stopPropagation());
+  });
+
+  sendBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    sendMessage();
+  });
   messageInput.addEventListener('input', autoResizeInput);
   messageInput.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -681,6 +708,6 @@ function createManu(settings = {}) {
         chrome.storage.onChanged.removeListener(onStorageChanged);
       }
     },
-    getVersion: () => '1.1.0',
+    getVersion: () => '1.1.1',
   };
 }

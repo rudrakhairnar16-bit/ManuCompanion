@@ -277,6 +277,33 @@
         transform: scale(1.06);
       }
 
+      .manu-off-btn {
+        background: rgba(248, 113, 113, 0.16);
+        border: 1px solid rgba(248, 113, 113, 0.38);
+        color: #fca5a5;
+        height: 30px;
+        padding: 0 10px;
+        border-radius: 999px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 11.5px;
+        font-weight: 700;
+        transition: background 0.18s ease, transform 0.18s ease;
+      }
+
+      .manu-off-btn:hover {
+        background: rgba(248, 113, 113, 0.28);
+        transform: scale(1.04);
+      }
+
+      :host([data-theme="light"]) .manu-off-btn {
+        color: #b91c1c;
+        background: rgba(239, 68, 68, 0.12);
+        border-color: rgba(239, 68, 68, 0.35);
+      }
+
       /* ---- Messages ---- */
       #manu-messages {
         flex: 1;
