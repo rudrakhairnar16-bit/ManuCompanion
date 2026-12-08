@@ -881,6 +881,6 @@ function createManu(settings = {}) {
         chrome.storage.onChanged.removeListener(onStorageChanged);
       }
     },
-    getVersion: () => '1.3.1',
+    getVersion: () => '1.3.2',
   };
 }

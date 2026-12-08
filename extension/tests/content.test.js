@@ -24,6 +24,7 @@ const {
 const { getManuGlassStyles } = require('../components/styles');
 const {
   stripMarkdownForSpeech,
+  detectUtteranceLang,
   pickBestVoice,
   isSpeechSynthesisSupported,
   getSpeechRecognitionCtor,
@@ -222,6 +223,17 @@ test('voice - strips markdown/code blocks cleanly for natural speech', () => {
   assert.strictEqual(spoken.includes('const x'), false);
   assert.ok(spoken.includes('bold code'));
   assert.ok(spoken.includes('Arre waah'));
+});
+
+test('voice - detects Devanagari and Hinglish replies to select authentic Indian voices', () => {
+  const voices = [
+    { name: 'Microsoft Madhur Online (Natural) - Hindi (India)', lang: 'hi-IN' },
+    { name: 'Microsoft Prabhat Online (Natural) - English (India)', lang: 'en-IN' },
+  ];
+  assert.strictEqual(detectUtteranceLang('नमस्ते भाई!', 'en-IN', voices), 'hi-IN');
+  assert.strictEqual(detectUtteranceLang('Arre waah boss, code mast hai!', 'en-IN', voices), 'en-IN');
+  assert.strictEqual(detectUtteranceLang('Arre bhai dekho!', 'hi-IN', voices), 'hi-IN');
+  assert.strictEqual(detectUtteranceLang('Arre bhai!', 'en-IN', [voices[0]]), 'hi-IN');
 });
 
 test('voice - ranks Indian male voices first for desi-uncle and natural female voices for warm', () => {

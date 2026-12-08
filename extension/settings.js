@@ -20,6 +20,7 @@ const voiceVolumeLabel = document.getElementById('voice-volume-label');
 const voiceRateInput = document.getElementById('voice-rate');
 const voiceRateLabel = document.getElementById('voice-rate-label');
 const testVoiceBtn = document.getElementById('test-voice');
+const activeVoiceInfoEl = document.getElementById('active-voice-info');
 const disabledSitesList = document.getElementById('disabled-sites-list');
 const saveBtn = document.getElementById('save-settings');
 const clearHistoryBtn = document.getElementById('clear-history');
@@ -59,6 +60,21 @@ function renderDisabledSites() {
   });
 }
 
+function updateActiveVoiceStatus() {
+  if (!activeVoiceInfoEl || !globalThis.ManuVoice) return;
+  const info = globalThis.ManuVoice.getActiveVoiceInfo(
+    voiceLangSelect.value || 'en-IN',
+    voiceStyleSelect.value || 'desi-uncle'
+  );
+  if (!info) {
+    activeVoiceInfoEl.textContent = 'Browser voices loading... (try Microsoft Edge or Chrome for Madhur/Prabhat Indian voices).';
+    return;
+  }
+  activeVoiceInfoEl.textContent = info.isIndian
+    ? `Active Indian voice: ${info.name} (${info.lang})`
+    : `Active fallback voice: ${info.name} (${info.lang}) — Tip: Microsoft Edge includes Madhur/Prabhat Indian voices, or add Hindi/English (India) in Windows Speech settings.`;
+}
+
 function loadSettings() {
   chrome.runtime.sendMessage({ type: 'GET_SETTINGS' }, (response) => {
     if (response && response.success) {
@@ -82,6 +98,7 @@ function loadSettings() {
     voiceRateInput.value = String(Math.round(rateVal * 100));
     voiceRateLabel.textContent = `${rateVal.toFixed(2)}x`;
     renderDisabledSites();
+    updateActiveVoiceStatus();
   });
 }
 
@@ -163,6 +180,12 @@ function showError(message) {
   alertError.classList.remove('hidden');
   alertSuccess.classList.add('hidden');
   setTimeout(() => alertError.classList.add('hidden'), 5000);
+}
+
+voiceStyleSelect.addEventListener('change', updateActiveVoiceStatus);
+voiceLangSelect.addEventListener('change', updateActiveVoiceStatus);
+if (typeof window !== 'undefined' && 'speechSynthesis' in window && typeof window.speechSynthesis.addEventListener === 'function') {
+  window.speechSynthesis.addEventListener('voiceschanged', updateActiveVoiceStatus);
 }
 
 voiceVolumeInput.addEventListener('input', () => {
