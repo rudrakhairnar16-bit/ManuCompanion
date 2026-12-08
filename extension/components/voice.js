@@ -7,14 +7,14 @@
  */
 (function (root) {
   /**
-   * Convert markdown-rich assistant replies into clean natural spoken text.
-   * Replaces long fenced code blocks so Manu does not read raw syntax punctuation.
+   * Convert markdown-rich assistant replies into warm, natural spoken text.
+   * Replaces fenced code blocks so Manu does not read raw syntax punctuation.
    * @param {string} rawText
    * @returns {string}
    */
   function stripMarkdownForSpeech(rawText) {
     let text = String(rawText || '');
-    text = text.replace(/```[\s\S]*?```/g, ' I have shared the code snippet below. ');
+    text = text.replace(/```[\s\S]*?```/g, " Here's the code for you! ");
     text = text.replace(/`([^`\n]+)`/g, '$1');
     text = text.replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1');
     text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
@@ -25,8 +25,28 @@
     return text.slice(0, 1200);
   }
 
+  function scoreVoice(voice, normalizedLang, baseLang) {
+    const name = String(voice?.name || '');
+    const vLang = String(voice?.lang || '').toLowerCase();
+    let score = 0;
+
+    if (vLang === normalizedLang) score += 40;
+    else if (vLang.startsWith(baseLang)) score += 25;
+
+    // Strongly prefer warm, natural/neural cloud & OS voices over legacy desktop SAPI voices
+    if (/online\s*\(natural\)|natural|neural/i.test(name)) score += 120;
+    else if (/google/i.test(name)) score += 85;
+    else if (/aria|jenny|neerja|swara|samantha|ava|serena|karen|heera/i.test(name)) score += 65;
+    else if (/zira/i.test(name)) score += 20;
+
+    if (/desktop/i.test(name)) score -= 10;
+    if (voice?.localService === false) score += 10;
+
+    return score;
+  }
+
   /**
-   * Pick the clearest available speech synthesis voice for the chosen language.
+   * Pick the warmest, most natural speech synthesis voice for the chosen language.
    * @param {Array<SpeechSynthesisVoice>} voices
    * @param {string} [lang='en-US']
    * @returns {SpeechSynthesisVoice|null}
@@ -36,12 +56,19 @@
     const normalized = String(lang || 'en-US').toLowerCase();
     const base = normalized.split('-')[0];
 
-    const exact = voices.filter((v) => String(v.lang || '').toLowerCase() === normalized);
-    const partial = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(base));
-    const pool = exact.length > 0 ? exact : (partial.length > 0 ? partial : voices);
+    const matching = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(base));
+    const pool = matching.length > 0 ? matching : voices;
 
-    const preferred = pool.find((v) => /natural|neural|google|samantha|aria|zira|heera|rishi|swara/i.test(v.name || ''));
-    return preferred || pool[0] || null;
+    let best = pool[0];
+    let bestScore = -Infinity;
+    for (const candidate of pool) {
+      const s = scoreVoice(candidate, normalized, base);
+      if (s > bestScore) {
+        bestScore = s;
+        best = candidate;
+      }
+    }
+    return best || null;
   }
 
   function isSpeechSynthesisSupported(win = typeof window !== 'undefined' ? window : null) {
@@ -54,7 +81,7 @@
   }
 
   /**
-   * Play a tiny Apple-like glass chime via Web Audio API.
+   * Play a gentle, friendly Apple-like glass chime via Web Audio API.
    * @param {'send'|'receive'|'listen'} kind
    * @param {number} [volume=0.5]
    */
@@ -69,8 +96,8 @@
       const gain = ctx.createGain();
       const now = ctx.currentTime;
 
-      const freqStart = kind === 'send' ? 520 : (kind === 'listen' ? 660 : 587);
-      const freqEnd = kind === 'send' ? 680 : (kind === 'listen' ? 880 : 784);
+      const freqStart = kind === 'send' ? 523 : (kind === 'listen' ? 659 : 587);
+      const freqEnd = kind === 'send' ? 659 : (kind === 'listen' ? 880 : 784);
 
       osc.type = 'sine';
       osc.frequency.setValueAtTime(freqStart, now);
@@ -94,7 +121,7 @@
   }
 
   /**
-   * Speak text aloud and notify callbacks for Manu Nova mouth sync.
+   * Speak text aloud with a warm, friendly pitch and natural pace.
    * @param {string} rawText
    * @param {Object} [options]
    */
@@ -113,9 +140,9 @@
     const utterance = new window.SpeechSynthesisUtterance(spoken);
     const lang = options.lang || 'en-US';
     utterance.lang = lang;
-    utterance.volume = Math.min(1, Math.max(0, Number(options.volume ?? 0.7)));
-    utterance.rate = Math.min(1.8, Math.max(0.6, Number(options.rate ?? 1.03)));
-    utterance.pitch = 1.04;
+    utterance.volume = Math.min(1, Math.max(0, Number(options.volume ?? 0.75)));
+    utterance.rate = Math.min(1.6, Math.max(0.7, Number(options.rate ?? 1.0)));
+    utterance.pitch = Math.min(1.5, Math.max(0.8, Number(options.pitch ?? 1.12)));
 
     const voices = synth.getVoices ? synth.getVoices() : [];
     const chosen = pickBestVoice(voices, lang);

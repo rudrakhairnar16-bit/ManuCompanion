@@ -76,7 +76,7 @@ function loadSettings() {
     const volPct = Math.round((currentSettings.volume ?? 0.7) * 100);
     voiceVolumeInput.value = String(volPct);
     voiceVolumeLabel.textContent = `${volPct}%`;
-    const rateVal = Number(currentSettings.voiceRate ?? 1.03);
+    const rateVal = Number(currentSettings.voiceRate ?? 1.0);
     voiceRateInput.value = String(Math.round(rateVal * 100));
     voiceRateLabel.textContent = `${rateVal.toFixed(2)}x`;
     renderDisabledSites();

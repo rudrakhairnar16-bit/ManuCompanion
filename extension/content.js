@@ -131,7 +131,7 @@ function createManu(settings = {}) {
     volume: 0.7,
     voiceEnabled: true,
     voiceAutoSend: true,
-    voiceRate: 1.03,
+    voiceRate: 1.0,
     voiceLang: 'en-US',
     reducedMotion: false,
     showWelcomeMessage: true,

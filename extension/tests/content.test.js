@@ -221,17 +221,20 @@ test('voice - strips markdown/code blocks cleanly for natural speech', () => {
   assert.strictEqual(spoken.includes('```'), false);
   assert.strictEqual(spoken.includes('const x'), false);
   assert.ok(spoken.includes('bold code'));
-  assert.ok(spoken.includes('code snippet'));
+  assert.ok(spoken.includes("Here's the code for you!"));
 });
 
-test('voice - picks best matching voice by language and detects browser APIs safely', () => {
+test('voice - ranks warm natural/neural voices above desktop fallback and detects browser APIs safely', () => {
   const voices = [
-    { name: 'Basic US', lang: 'en-US' },
-    { name: 'Google हिन्दी', lang: 'hi-IN' },
-    { name: 'Microsoft Neerja Natural', lang: 'en-IN' },
+    { name: 'Microsoft Zira Desktop', lang: 'en-US', localService: true },
+    { name: 'Google US English', lang: 'en-US', localService: false },
+    { name: 'Microsoft Aria Online (Natural) - English (United States)', lang: 'en-US', localService: false },
+    { name: 'Google हिन्दी', lang: 'hi-IN', localService: false },
+    { name: 'Microsoft Neerja Online (Natural) - English (India)', lang: 'en-IN', localService: false },
   ];
+  assert.strictEqual(pickBestVoice(voices, 'en-US').name, 'Microsoft Aria Online (Natural) - English (United States)');
   assert.strictEqual(pickBestVoice(voices, 'hi-IN').name, 'Google हिन्दी');
-  assert.strictEqual(pickBestVoice(voices, 'en-IN').name, 'Microsoft Neerja Natural');
+  assert.strictEqual(pickBestVoice(voices, 'en-IN').name, 'Microsoft Neerja Online (Natural) - English (India)');
   assert.strictEqual(isSpeechSynthesisSupported(null), false);
   assert.strictEqual(getSpeechRecognitionCtor({}), null);
   assert.strictEqual(
