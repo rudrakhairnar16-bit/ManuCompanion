@@ -91,7 +91,9 @@ function loadConfig() {
         .map((o) => o.trim())
         .filter(Boolean),
       allowAnyExtensionOrigin: getSetting(fileEnv, 'ALLOW_ANY_EXTENSION_ORIGIN', 'false') === 'true',
-      allowChromeExtensionOrigins: getSetting(fileEnv, 'ALLOW_CHROME_EXTENSION_ORIGINS', 'false') === 'true',
+      allowChromeExtensionOrigins:
+        getSetting(fileEnv, 'ALLOW_EXTENSION_ORIGINS', '') === 'true' ||
+        getSetting(fileEnv, 'ALLOW_CHROME_EXTENSION_ORIGINS', 'false') === 'true',
       trustProxy: getSetting(fileEnv, 'TRUST_PROXY', process.env.VERCEL === '1' ? 'true' : 'false') === 'true',
     },
     rateLimit: {

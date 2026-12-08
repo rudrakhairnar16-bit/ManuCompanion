@@ -201,8 +201,10 @@ test('content script & manifest - CWS compliance, visible Off button, and no res
   assert.ok(contentSource.includes('<span>Off</span>'));
   assert.ok(contentSource.includes('e.stopPropagation()'));
 
+  assert.ok(contentSource.includes('pointerdown'));
+
   const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'manifest.json'), 'utf8'));
   assert.strictEqual(manifest.manifest_version, 3);
-  assert.deepStrictEqual(manifest.permissions, ['storage']);
+  assert.deepStrictEqual(manifest.permissions, ['storage', 'activeTab']);
   assert.deepStrictEqual(manifest.host_permissions, ['https://manu-companion-backend.vercel.app/*']);
 });

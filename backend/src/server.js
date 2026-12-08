@@ -5,6 +5,7 @@ const config = require('./config');
 const createHealthRoute = require('./routes/health');
 const createChatRoute = require('./routes/chat');
 const RateLimiter = require('./utils/rateLimiter');
+const { isValidBrowserExtensionOrigin } = require('./utils/validator');
 
 /**
  * Simple HTTP router for the Manu backend.
@@ -124,7 +125,7 @@ function resolveCorsOrigin(req, activeConfig) {
   }
   if (
     activeConfig.security.allowChromeExtensionOrigins &&
-    /^chrome-extension:\/\/[a-p]{32}$/.test(origin)
+    isValidBrowserExtensionOrigin(origin)
   ) {
     return origin;
   }

@@ -94,10 +94,20 @@ function validateMessages(messages, options = {}) {
 }
 
 const CHROME_EXTENSION_ORIGIN_REGEX = /^chrome-extension:\/\/[a-p]{32}$/;
+const FIREFOX_EXTENSION_ORIGIN_REGEX = /^moz-extension:\/\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SAFARI_EXTENSION_ORIGIN_REGEX = /^safari-web-extension:\/\/[0-9A-Za-z-]{8,64}$/;
+
+function isValidBrowserExtensionOrigin(origin) {
+  return (
+    CHROME_EXTENSION_ORIGIN_REGEX.test(origin) ||
+    FIREFOX_EXTENSION_ORIGIN_REGEX.test(origin) ||
+    SAFARI_EXTENSION_ORIGIN_REGEX.test(origin)
+  );
+}
 
 /**
  * Validate the extension origin strictly against ALLOWED_ORIGINS
- * (or valid 32-char Chrome/Brave extension IDs when allowChromeExtensionOrigins is true).
+ * (or valid Chrome/Brave/Edge/Opera/Firefox/Safari extension IDs when allowChromeExtensionOrigins is true).
  */
 function validateOrigin(origin, allowedOrigins, allowAnyOrigin = false, allowChromeExtensionOrigins = false) {
   if (!origin) {
@@ -108,7 +118,7 @@ function validateOrigin(origin, allowedOrigins, allowAnyOrigin = false, allowChr
     return { valid: true };
   }
 
-  if (allowChromeExtensionOrigins && CHROME_EXTENSION_ORIGIN_REGEX.test(origin)) {
+  if (allowChromeExtensionOrigins && isValidBrowserExtensionOrigin(origin)) {
     return { valid: true };
   }
 
@@ -174,6 +184,7 @@ module.exports = {
   validateMessage,
   validateMessages,
   validateOrigin,
+  isValidBrowserExtensionOrigin,
   validateModel,
   sanitizeString,
   validateApiKey,

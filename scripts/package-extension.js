@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Package the Chrome/Brave extension into a cross-platform ZIP archive
- * with POSIX forward-slash entry paths (compatible with Chrome Web Store, Chrome, and Brave).
- * Output: dist/manu-companion-v<version>.zip
+ * Package Manu Companion for ALL major browsers:
+ * - Chromium (Chrome, Brave, Edge, Opera, Vivaldi, Arc): ZIP + unpacked folder
+ * - Firefox (Firefox 109+ / AMO): ZIP + unpacked folder with gecko manifest
  */
 
 'use strict';
@@ -14,10 +14,6 @@ const zlib = require('zlib');
 const rootDir = path.join(__dirname, '..');
 const extDir = path.join(rootDir, 'extension');
 const distDir = path.join(rootDir, 'dist');
-
-const manifest = JSON.parse(fs.readFileSync(path.join(extDir, 'manifest.json'), 'utf8'));
-const zipName = `manu-companion-v${manifest.version}.zip`;
-const zipPath = path.join(distDir, zipName);
 
 const INCLUDE_FILES = [
   'manifest.json',
@@ -57,29 +53,27 @@ function createZipBuffer(entries) {
     const compressed = zlib.deflateRawSync(data, { level: 9 });
     const crc = crc32(data);
 
-    // Local file header (30 bytes)
     const localHeader = Buffer.alloc(30);
     localHeader.writeUInt32LE(0x04034b50, 0);
-    localHeader.writeUInt16LE(20, 4); // version needed
-    localHeader.writeUInt16LE(0, 6); // flags
-    localHeader.writeUInt16LE(8, 8); // deflate
-    localHeader.writeUInt16LE(0, 10); // mod time
-    localHeader.writeUInt16LE(0, 12); // mod date
+    localHeader.writeUInt16LE(20, 4);
+    localHeader.writeUInt16LE(0, 6);
+    localHeader.writeUInt16LE(8, 8);
+    localHeader.writeUInt16LE(0, 10);
+    localHeader.writeUInt16LE(0, 12);
     localHeader.writeUInt32LE(crc, 14);
     localHeader.writeUInt32LE(compressed.length, 18);
     localHeader.writeUInt32LE(data.length, 22);
     localHeader.writeUInt16LE(nameBuf.length, 26);
-    localHeader.writeUInt16LE(0, 28); // extra length
+    localHeader.writeUInt16LE(0, 28);
 
     localParts.push(localHeader, nameBuf, compressed);
 
-    // Central directory header (46 bytes)
     const centralHeader = Buffer.alloc(46);
     centralHeader.writeUInt32LE(0x02014b50, 0);
-    centralHeader.writeUInt16LE(20, 4); // version made by
-    centralHeader.writeUInt16LE(20, 6); // version needed
-    centralHeader.writeUInt16LE(0, 8); // flags
-    centralHeader.writeUInt16LE(8, 10); // deflate
+    centralHeader.writeUInt16LE(20, 4);
+    centralHeader.writeUInt16LE(20, 6);
+    centralHeader.writeUInt16LE(0, 8);
+    centralHeader.writeUInt16LE(8, 10);
     centralHeader.writeUInt16LE(0, 12);
     centralHeader.writeUInt16LE(0, 14);
     centralHeader.writeUInt32LE(crc, 16);
@@ -111,8 +105,26 @@ function createZipBuffer(entries) {
   return Buffer.concat([...localParts, centralDir, eocd]);
 }
 
-function buildPackage() {
-  const unpackedDir = path.join(distDir, 'manu-companion-unpacked');
+function buildFirefoxManifest(chromiumManifest) {
+  const ff = { ...chromiumManifest };
+  delete ff.minimum_chrome_version;
+  delete ff.optional_host_permissions;
+  ff.background = {
+    scripts: ['background.js'],
+  };
+  ff.browser_specific_settings = {
+    gecko: {
+      id: 'manu-companion@manu.dev',
+      strict_min_version: '109.0',
+    },
+  };
+  return JSON.stringify(ff, null, 2) + '\n';
+}
+
+function buildTarget(targetName, manifestText, version) {
+  const unpackedDir = path.join(distDir, `manu-companion-${targetName}-unpacked`);
+  const zipPath = path.join(distDir, `manu-companion-${targetName}-v${version}.zip`);
+
   fs.rmSync(unpackedDir, { recursive: true, force: true });
   fs.mkdirSync(unpackedDir, { recursive: true });
 
@@ -121,25 +133,34 @@ function buildPackage() {
     if (!fs.existsSync(src)) {
       throw new Error(`Missing required extension file: ${rel}`);
     }
+    const data = rel === 'manifest.json'
+      ? Buffer.from(manifestText, 'utf8')
+      : fs.readFileSync(src);
     const dst = path.join(unpackedDir, rel);
     fs.mkdirSync(path.dirname(dst), { recursive: true });
-    fs.copyFileSync(src, dst);
-    return {
-      name: rel,
-      data: fs.readFileSync(src),
-    };
+    fs.writeFileSync(dst, data);
+    return { name: rel, data };
   });
 
   const zipBuf = createZipBuffer(entries);
   fs.writeFileSync(zipPath, zipBuf);
   const sizeKb = (zipBuf.length / 1024).toFixed(1);
-  console.log(`[Package] Created ${zipPath} (${sizeKb} KB, POSIX paths)`);
-  console.log(`[Package] Updated unpacked folder: ${unpackedDir}`);
-  return zipPath;
+  console.log(`[Package] ${targetName}: ${zipPath} (${sizeKb} KB) + ${unpackedDir}`);
+  return { zipPath, unpackedDir };
+}
+
+function buildPackage() {
+  fs.mkdirSync(distDir, { recursive: true });
+  const rawManifest = fs.readFileSync(path.join(extDir, 'manifest.json'), 'utf8');
+  const parsed = JSON.parse(rawManifest);
+
+  const chromium = buildTarget('chromium', rawManifest, parsed.version);
+  const firefox = buildTarget('firefox', buildFirefoxManifest(parsed), parsed.version);
+  return { chromium, firefox };
 }
 
 if (require.main === module) {
   buildPackage();
 }
 
-module.exports = { buildPackage, INCLUDE_FILES, createZipBuffer };
+module.exports = { buildPackage, buildFirefoxManifest, INCLUDE_FILES, createZipBuffer };

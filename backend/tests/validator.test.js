@@ -133,9 +133,17 @@ test('validateOrigin - rejects unlisted chrome-extension origin even when anothe
   assert.strictEqual(result.error, 'Origin not allowed');
 });
 
-test('validateOrigin - allowChromeExtensionOrigins accepts valid 32-char Chrome/Brave IDs only', () => {
+test('validateOrigin - allowChromeExtensionOrigins accepts Chrome, Brave, Firefox, and Safari extension IDs only', () => {
   assert.strictEqual(
     validateOrigin('chrome-extension://abcdefghijklmnopabcdefghijklmnop', [], false, true).valid,
+    true
+  );
+  assert.strictEqual(
+    validateOrigin('moz-extension://12345678-1234-4321-abcd-1234567890ab', [], false, true).valid,
+    true
+  );
+  assert.strictEqual(
+    validateOrigin('safari-web-extension://A1B2C3D4-E5F6-7890', [], false, true).valid,
     true
   );
   assert.strictEqual(

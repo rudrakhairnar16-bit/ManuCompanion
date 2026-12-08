@@ -23,9 +23,11 @@ function isProtectedUrl(url) {
     url.includes('chrome://') ||
     url.includes('chrome-extension://') ||
     url.includes('moz-extension://') ||
+    url.includes('safari-web-extension://') ||
     url.includes('edge://') ||
     url.includes('opera://') ||
     url.includes('brave://') ||
+    url.includes('vivaldi://') ||
     url.includes('about:') ||
     url.includes('view-source:') ||
     url.includes('devtools:')
@@ -134,6 +136,7 @@ function createManu(settings = {}) {
   // Host container
   const host = document.createElement('div');
   host.id = 'manu-container';
+  host.style.display = 'block';
   host.style.position = 'fixed';
   host.style.zIndex = '2147483647';
   host.style.pointerEvents = 'auto';
@@ -345,7 +348,7 @@ function createManu(settings = {}) {
   }
   document.addEventListener('mousemove', onDocMouseMove);
 
-  // Dragging with threshold so normal clicks never get swallowed or misfire
+  // Cross-browser mouse + touch dragging with 5px threshold
   let startX = 0;
   let startY = 0;
   let initialLeft = 0;
@@ -359,7 +362,7 @@ function createManu(settings = {}) {
     });
   }, 350);
 
-  function onMouseMove(e) {
+  function onPointerMove(e) {
     if (!isDragging) return;
     const dx = e.clientX - startX;
     const dy = e.clientY - startY;
@@ -385,12 +388,13 @@ function createManu(settings = {}) {
     debouncedSavePosition(newX, newY);
   }
 
-  function onMouseUp() {
+  function onPointerUp() {
     if (!isDragging) return;
     isDragging = false;
     avatar.classList.remove('manu-dragging');
-    document.removeEventListener('mousemove', onMouseMove);
-    document.removeEventListener('mouseup', onMouseUp);
+    document.removeEventListener('pointermove', onPointerMove);
+    document.removeEventListener('pointerup', onPointerUp);
+    document.removeEventListener('pointercancel', onPointerUp);
 
     if (wasDragged) {
       const rect = host.getBoundingClientRect();
@@ -402,8 +406,8 @@ function createManu(settings = {}) {
     }
   }
 
-  avatar.addEventListener('mousedown', (e) => {
-    if (e.button !== 0) return;
+  avatar.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
     isDragging = true;
     wasDragged = false;
     startX = e.clientX;
@@ -412,8 +416,9 @@ function createManu(settings = {}) {
     initialLeft = hostRect.left;
     initialTop = hostRect.top;
 
-    document.addEventListener('mousemove', onMouseMove);
-    document.addEventListener('mouseup', onMouseUp);
+    document.addEventListener('pointermove', onPointerMove);
+    document.addEventListener('pointerup', onPointerUp);
+    document.addEventListener('pointercancel', onPointerUp);
   });
 
   // Single click listener (ignored if user dragged)
@@ -700,14 +705,15 @@ function createManu(settings = {}) {
     destroy: () => {
       stopBlinkCycle();
       document.removeEventListener('mousemove', onDocMouseMove);
-      document.removeEventListener('mousemove', onMouseMove);
-      document.removeEventListener('mouseup', onMouseUp);
+      document.removeEventListener('pointermove', onPointerMove);
+      document.removeEventListener('pointerup', onPointerUp);
+      document.removeEventListener('pointercancel', onPointerUp);
       window.removeEventListener('resize', applyAvatarPosition);
       if (mediaQuery) mediaQuery.removeEventListener('change', onThemeMediaChange);
       if (chrome.storage && chrome.storage.onChanged) {
         chrome.storage.onChanged.removeListener(onStorageChanged);
       }
     },
-    getVersion: () => '1.1.1',
+    getVersion: () => '1.2.0',
   };
 }

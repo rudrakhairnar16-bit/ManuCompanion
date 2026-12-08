@@ -9,7 +9,7 @@
 **Your Apple Liquid Glass AI Browser & Coding Mascot — _Smart. Sassy. Always Here._**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg?style=for-the-badge)](LICENSE)
-[![Chrome Manifest V3](https://img.shields.io/badge/Chrome-Manifest_V3_v1.1.0-3b82f6.svg?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/manifest.json)
+[![Manifest V3](https://img.shields.io/badge/Extension-MV3_v1.2.0_(All_Browsers)-3b82f6.svg?style=for-the-badge&logo=googlechrome&logoColor=white)](extension/manifest.json)
 [![Node.js 20+](https://img.shields.io/badge/Node.js-20%2B_Zero_Deps-10b981.svg?style=for-the-badge&logo=nodedotjs&logoColor=white)](backend/package.json)
 [![Vercel Deployed](https://img.shields.io/badge/Backend-Vercel_Serverless-000000.svg?style=for-the-badge&logo=vercel&logoColor=white)](https://manu-companion-backend.vercel.app/health)
 [![Tests Passing](https://img.shields.io/badge/Tests-46%2F46_Passing-06b6d4.svg?style=for-the-badge)](#testing)
@@ -34,6 +34,7 @@ Most browser AI extensions are boring sidebars. **Manu Companion** brings a livi
 - **🎭 11 Live Mascot Emotions**: Manu Nova reacts to your conversation in real time — synced across both the **draggable floating mascot** (with arms, hands, legs, and boots) and the **live mini-mascot inside the chat header**.
 - **👁️ Alive Motion Engine**: Smooth cursor eye-tracking (`requestAnimationFrame`-throttled), natural 3–6.5s auto-blink cycle, viewport-smart chat anchoring (never clips off-screen), and full `prefers-reduced-motion` support.
 - **🎛️ Instant On/Off & Per-Site Controls**: Pause Manu globally from the extension popup, or hide Manu on specific domains in one click from the chat header or Settings.
+- **🌐 Cross-Browser Support**: Works across **Chrome, Brave, Microsoft Edge, Opera, Vivaldi, Arc**, and **Firefox** (`dist/` builds dedicated Chromium + Firefox packages).
 - **⚡ Zero-Dependency Serverless Backend**: Pure Node.js HTTP & Vercel Serverless proxy supporting **Groq** (`openai/gpt-oss-120b` auto-detected) and **xAI Grok** (`https://api.x.ai/v1`), keeping API keys completely off the browser.
 
 ---
@@ -177,16 +178,18 @@ The extension comes pre-configured to connect to the production Vercel deploymen
 
 ---
 
-## 📦 Chrome Web Store Packaging
+## 📦 Cross-Browser Packaging (Chrome, Brave, Edge, Firefox)
 
-Build a clean, submission-ready Store archive (excluding tests and dev artifacts):
+Build clean, submission-ready packages for **all browsers** (excluding tests and dev artifacts):
 
 ```powershell
 node scripts/package-extension.js
-# Output: dist/manu-companion-v1.1.0.zip
+# Outputs:
+#   dist/manu-companion-chromium-v1.2.0.zip (+ unpacked folder)
+#   dist/manu-companion-firefox-v1.2.0.zip  (+ unpacked folder)
 ```
 
-See **[CHROME_WEB_STORE.md](docs/CHROME_WEB_STORE.md)** and **[PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md)** for Store listing copy, permission justifications, and post-upload `ALLOWED_ORIGINS` setup.
+See **[CHROME_WEB_STORE.md](docs/CHROME_WEB_STORE.md)** and **[PRIVACY_POLICY.md](docs/PRIVACY_POLICY.md)** for Chrome Web Store, Edge Add-ons, Brave, and Firefox AMO instructions.
 
 ---
 
@@ -213,7 +216,7 @@ node --test tests/content.test.js
 | **XSS-Safe Rendering** | Pure-DOM node creation (`createTextNode` / `textContent`) for chat messages and highlighted code blocks — no raw `innerHTML` on AI/user text |
 | **Prompt Protection** | Client `system` role messages are rejected (`400`); personality prompt is injected server-side |
 | **Rate Limiting & Limits** | Sliding-window per-IP rate limiting (edge `x-real-ip` aware on Vercel), 1 MB body cap, 2000-char message cap, and 20-message context cap |
-| **Minimal Permissions** | Extension only requests `storage` permission and never reads or scrapes webpage contents |
+| **Minimal Permissions** | Extension only requests `storage` and `activeTab` (for per-site toggle in popup) and never scrapes webpage contents |
 
 See [SECURITY.md](SECURITY.md) for the full vulnerability reporting policy.
 

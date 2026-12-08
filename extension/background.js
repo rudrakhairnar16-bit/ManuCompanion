@@ -133,7 +133,15 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
       }
 
       case 'OPEN_SETTINGS': {
-        await chrome.runtime.openOptionsPage();
+        try {
+          if (chrome.runtime.openOptionsPage) {
+            await chrome.runtime.openOptionsPage();
+          } else {
+            await chrome.tabs.create({ url: chrome.runtime.getURL('settings.html') });
+          }
+        } catch (_err) {
+          await chrome.tabs.create({ url: chrome.runtime.getURL('settings.html') });
+        }
         sendResponse({ success: true });
         break;
       }
