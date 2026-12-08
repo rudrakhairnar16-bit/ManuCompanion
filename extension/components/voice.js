@@ -7,14 +7,14 @@
  */
 (function (root) {
   /**
-   * Convert markdown-rich assistant replies into warm, natural spoken text.
+   * Convert markdown-rich assistant replies into expressive natural spoken text.
    * Replaces fenced code blocks so Manu does not read raw syntax punctuation.
    * @param {string} rawText
    * @returns {string}
    */
   function stripMarkdownForSpeech(rawText) {
     let text = String(rawText || '');
-    text = text.replace(/```[\s\S]*?```/g, " Here's the code for you! ");
+    text = text.replace(/```[\s\S]*?```/g, ' Arre waah, here is the code for you! ');
     text = text.replace(/`([^`\n]+)`/g, '$1');
     text = text.replace(/!\[([^\]]*)\]\([^)]+\)/g, '$1');
     text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
@@ -25,19 +25,28 @@
     return text.slice(0, 1200);
   }
 
-  function scoreVoice(voice, normalizedLang, baseLang) {
+  function scoreVoice(voice, normalizedLang, baseLang, style = 'desi-uncle') {
     const name = String(voice?.name || '');
     const vLang = String(voice?.lang || '').toLowerCase();
     let score = 0;
 
-    if (vLang === normalizedLang) score += 40;
+    if (vLang === normalizedLang) score += 45;
     else if (vLang.startsWith(baseLang)) score += 25;
 
-    // Strongly prefer warm, natural/neural cloud & OS voices over legacy desktop SAPI voices
-    if (/online\s*\(natural\)|natural|neural/i.test(name)) score += 120;
-    else if (/google/i.test(name)) score += 85;
-    else if (/aria|jenny|neerja|swara|samantha|ava|serena|karen|heera/i.test(name)) score += 65;
-    else if (/zira/i.test(name)) score += 20;
+    if (style === 'desi-uncle') {
+      // Prefer energetic Indian male natural/neural voices (Madhur, Prabhat, Rishi, Hemant, Google Hindi)
+      if (/madhur|prabhat|rishi|hemant|kalpana/i.test(name)) score += 110;
+      if (/online\s*\(natural\)|natural|neural/i.test(name)) score += 90;
+      if (/google/i.test(name)) score += 70;
+      if (/hi-in|en-in/i.test(vLang)) score += 35;
+      if (/david|mark|alex|daniel|ravi/i.test(name)) score += 30;
+      if (/zira|aria|jenny|neerja|swara|samantha/i.test(name)) score -= 25;
+    } else {
+      if (/online\s*\(natural\)|natural|neural/i.test(name)) score += 120;
+      else if (/google/i.test(name)) score += 85;
+      else if (/aria|jenny|neerja|swara|samantha|ava|serena|karen|heera/i.test(name)) score += 65;
+      else if (/zira/i.test(name)) score += 20;
+    }
 
     if (/desktop/i.test(name)) score -= 10;
     if (voice?.localService === false) score += 10;
@@ -46,23 +55,31 @@
   }
 
   /**
-   * Pick the warmest, most natural speech synthesis voice for the chosen language.
+   * Pick the best matching speech synthesis voice for language and style.
    * @param {Array<SpeechSynthesisVoice>} voices
-   * @param {string} [lang='en-US']
+   * @param {string} [lang='en-IN']
+   * @param {'desi-uncle'|'warm'} [style='desi-uncle']
    * @returns {SpeechSynthesisVoice|null}
    */
-  function pickBestVoice(voices, lang = 'en-US') {
+  function pickBestVoice(voices, lang = 'en-IN', style = 'desi-uncle') {
     if (!Array.isArray(voices) || voices.length === 0) return null;
-    const normalized = String(lang || 'en-US').toLowerCase();
+    const normalized = String(lang || 'en-IN').toLowerCase();
     const base = normalized.split('-')[0];
 
-    const matching = voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(base));
+    // For desi-uncle style, consider both hi-IN and en-IN voices together
+    const matching = style === 'desi-uncle'
+      ? voices.filter((v) => {
+          const vl = String(v.lang || '').toLowerCase();
+          return vl.startsWith(base) || vl === 'hi-in' || vl === 'en-in';
+        })
+      : voices.filter((v) => String(v.lang || '').toLowerCase().startsWith(base));
+
     const pool = matching.length > 0 ? matching : voices;
 
     let best = pool[0];
     let bestScore = -Infinity;
     for (const candidate of pool) {
-      const s = scoreVoice(candidate, normalized, base);
+      const s = scoreVoice(candidate, normalized, base, style);
       if (s > bestScore) {
         bestScore = s;
         best = candidate;
@@ -81,7 +98,7 @@
   }
 
   /**
-   * Play a gentle, friendly Apple-like glass chime via Web Audio API.
+   * Play a snappy Apple-like glass chime via Web Audio API.
    * @param {'send'|'receive'|'listen'} kind
    * @param {number} [volume=0.5]
    */
@@ -121,7 +138,7 @@
   }
 
   /**
-   * Speak text aloud with a warm, friendly pitch and natural pace.
+   * Speak text aloud with the selected voice style and lively delivery.
    * @param {string} rawText
    * @param {Object} [options]
    */
@@ -137,15 +154,19 @@
       // Ignore
     }
 
+    const style = options.style || 'desi-uncle';
+    const lang = options.lang || (style === 'desi-uncle' ? 'en-IN' : 'en-US');
+    const defaultRate = style === 'desi-uncle' ? 1.08 : 1.0;
+    const defaultPitch = style === 'desi-uncle' ? 0.96 : 1.12;
+
     const utterance = new window.SpeechSynthesisUtterance(spoken);
-    const lang = options.lang || 'en-US';
     utterance.lang = lang;
     utterance.volume = Math.min(1, Math.max(0, Number(options.volume ?? 0.75)));
-    utterance.rate = Math.min(1.6, Math.max(0.7, Number(options.rate ?? 1.0)));
-    utterance.pitch = Math.min(1.5, Math.max(0.8, Number(options.pitch ?? 1.12)));
+    utterance.rate = Math.min(1.6, Math.max(0.7, Number(options.rate ?? defaultRate)));
+    utterance.pitch = Math.min(1.5, Math.max(0.75, Number(options.pitch ?? defaultPitch)));
 
     const voices = synth.getVoices ? synth.getVoices() : [];
-    const chosen = pickBestVoice(voices, lang);
+    const chosen = pickBestVoice(voices, lang, style);
     if (chosen) {
       utterance.voice = chosen;
     }
@@ -178,7 +199,7 @@
     if (!Ctor) return null;
 
     const recognition = new Ctor();
-    recognition.lang = handlers.lang || 'en-US';
+    recognition.lang = handlers.lang || 'en-IN';
     recognition.interimResults = true;
     recognition.continuous = false;
     recognition.maxAlternatives = 1;

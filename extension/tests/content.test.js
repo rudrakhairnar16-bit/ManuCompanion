@@ -221,20 +221,29 @@ test('voice - strips markdown/code blocks cleanly for natural speech', () => {
   assert.strictEqual(spoken.includes('```'), false);
   assert.strictEqual(spoken.includes('const x'), false);
   assert.ok(spoken.includes('bold code'));
-  assert.ok(spoken.includes("Here's the code for you!"));
+  assert.ok(spoken.includes('Arre waah'));
 });
 
-test('voice - ranks warm natural/neural voices above desktop fallback and detects browser APIs safely', () => {
+test('voice - ranks Indian male voices first for desi-uncle and natural female voices for warm', () => {
   const voices = [
     { name: 'Microsoft Zira Desktop', lang: 'en-US', localService: true },
-    { name: 'Google US English', lang: 'en-US', localService: false },
     { name: 'Microsoft Aria Online (Natural) - English (United States)', lang: 'en-US', localService: false },
-    { name: 'Google हिन्दी', lang: 'hi-IN', localService: false },
+    { name: 'Microsoft Madhur Online (Natural) - Hindi (India)', lang: 'hi-IN', localService: false },
+    { name: 'Microsoft Prabhat Online (Natural) - English (India)', lang: 'en-IN', localService: false },
     { name: 'Microsoft Neerja Online (Natural) - English (India)', lang: 'en-IN', localService: false },
   ];
-  assert.strictEqual(pickBestVoice(voices, 'en-US').name, 'Microsoft Aria Online (Natural) - English (United States)');
-  assert.strictEqual(pickBestVoice(voices, 'hi-IN').name, 'Google हिन्दी');
-  assert.strictEqual(pickBestVoice(voices, 'en-IN').name, 'Microsoft Neerja Online (Natural) - English (India)');
+  assert.strictEqual(
+    pickBestVoice(voices, 'en-IN', 'desi-uncle').name,
+    'Microsoft Prabhat Online (Natural) - English (India)'
+  );
+  assert.strictEqual(
+    pickBestVoice(voices, 'hi-IN', 'desi-uncle').name,
+    'Microsoft Madhur Online (Natural) - Hindi (India)'
+  );
+  assert.strictEqual(
+    pickBestVoice(voices, 'en-US', 'warm').name,
+    'Microsoft Aria Online (Natural) - English (United States)'
+  );
   assert.strictEqual(isSpeechSynthesisSupported(null), false);
   assert.strictEqual(getSpeechRecognitionCtor({}), null);
   assert.strictEqual(

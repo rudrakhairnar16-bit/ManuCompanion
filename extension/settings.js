@@ -13,6 +13,7 @@ const avatarSizeInput = document.getElementById('avatar-size');
 const themeSelect = document.getElementById('theme');
 const voiceEnabledInput = document.getElementById('voice-enabled');
 const voiceAutoSendInput = document.getElementById('voice-auto-send');
+const voiceStyleSelect = document.getElementById('voice-style');
 const voiceLangSelect = document.getElementById('voice-lang');
 const voiceVolumeInput = document.getElementById('voice-volume');
 const voiceVolumeLabel = document.getElementById('voice-volume-label');
@@ -72,11 +73,12 @@ function loadSettings() {
     themeSelect.value = currentSettings.theme || 'auto';
     voiceEnabledInput.checked = currentSettings.voiceEnabled !== false;
     voiceAutoSendInput.checked = currentSettings.voiceAutoSend !== false;
-    voiceLangSelect.value = currentSettings.voiceLang || 'en-US';
+    voiceStyleSelect.value = currentSettings.voiceStyle || 'desi-uncle';
+    voiceLangSelect.value = currentSettings.voiceLang || 'en-IN';
     const volPct = Math.round((currentSettings.volume ?? 0.7) * 100);
     voiceVolumeInput.value = String(volPct);
     voiceVolumeLabel.textContent = `${volPct}%`;
-    const rateVal = Number(currentSettings.voiceRate ?? 1.0);
+    const rateVal = Number(currentSettings.voiceRate ?? 1.08);
     voiceRateInput.value = String(Math.round(rateVal * 100));
     voiceRateLabel.textContent = `${rateVal.toFixed(2)}x`;
     renderDisabledSites();
@@ -119,7 +121,8 @@ function saveSettings() {
     theme: themeSelect.value || 'auto',
     voiceEnabled: voiceEnabledInput.checked,
     voiceAutoSend: voiceAutoSendInput.checked,
-    voiceLang: voiceLangSelect.value || 'en-US',
+    voiceStyle: voiceStyleSelect.value || 'desi-uncle',
+    voiceLang: voiceLangSelect.value || 'en-IN',
     volume: Math.min(1, Math.max(0, Number(voiceVolumeInput.value) / 100)),
     voiceRate: Math.min(1.5, Math.max(0.7, Number(voiceRateInput.value) / 100)),
   };
@@ -173,10 +176,15 @@ testVoiceBtn.addEventListener('click', () => {
     showError('Text-to-Speech is not supported in this browser.');
     return;
   }
-  globalThis.ManuVoice.speakText("Hi! I'm Manu Nova. Your voice settings sound great!", {
+  const style = voiceStyleSelect.value || 'desi-uncle';
+  const sampleText = style === 'desi-uncle'
+    ? "Arre waah boss! Manu Nova bol raha hai — dimaag tez aur code ekdum first class! Chalo shuru karte hain!"
+    : "Hey friend! I'm Manu Nova, your super friendly coding buddy!";
+  globalThis.ManuVoice.speakText(sampleText, {
     volume: Number(voiceVolumeInput.value) / 100,
     rate: Number(voiceRateInput.value) / 100,
-    lang: voiceLangSelect.value || 'en-US',
+    lang: voiceLangSelect.value || 'en-IN',
+    style,
   });
 });
 

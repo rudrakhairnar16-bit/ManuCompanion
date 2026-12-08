@@ -131,8 +131,9 @@ function createManu(settings = {}) {
     volume: 0.7,
     voiceEnabled: true,
     voiceAutoSend: true,
-    voiceRate: 1.0,
-    voiceLang: 'en-US',
+    voiceStyle: 'desi-uncle',
+    voiceRate: 1.08,
+    voiceLang: 'en-IN',
     reducedMotion: false,
     showWelcomeMessage: true,
     theme: 'auto',
@@ -261,6 +262,7 @@ function createManu(settings = {}) {
       volume: mergedSettings.volume,
       rate: mergedSettings.voiceRate,
       lang: mergedSettings.voiceLang,
+      style: mergedSettings.voiceStyle,
       onStart: () => setSpeakingAnim(true),
       onEnd: () => setSpeakingAnim(false),
     });
@@ -560,6 +562,7 @@ function createManu(settings = {}) {
           volume: mergedSettings.volume,
           rate: mergedSettings.voiceRate,
           lang: mergedSettings.voiceLang,
+          style: mergedSettings.voiceStyle,
           onStart: () => setSpeakingAnim(true),
           onEnd: () => setSpeakingAnim(false),
         });
@@ -878,6 +881,6 @@ function createManu(settings = {}) {
         chrome.storage.onChanged.removeListener(onStorageChanged);
       }
     },
-    getVersion: () => '1.3.0',
+    getVersion: () => '1.3.1',
   };
 }
